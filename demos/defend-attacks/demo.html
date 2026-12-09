@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Defending at machine speed: real-time defence demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F5F7FA;--surface:#FFFFFF;--ink:#172033;--muted:#536079;--line:#DCE1EA;--tile:#E3E8F0;
+  --attack:#C9372B;--attack-soft:#FBE9E7;--on-attack:#FFFFFF;
+  --stream:#1F5BE0;--stream-soft:#E8EFFD;--on-stream:#FFFFFF;
+  --stop:#6A42D4;--stop-soft:#EFEAFC;--on-stop:#FFFFFF;
+  --wait:#8A5508;--wait-soft:#FBF0DC;
+  --safe:#146B41;--safe-soft:#E2F2E9;
+  --code-bg:#172033;--code-ink:#E6EAF2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans","Arial Narrow",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1525;--surface:#141D30;--ink:#E7EBF3;--muted:#9BA7BE;--line:#27324A;--tile:#1C2740;
+    --attack:#FF7A6B;--attack-soft:#3B1E21;--on-attack:#2A0D0A;
+    --stream:#7FA6FF;--stream-soft:#172848;--on-stream:#0B1530;
+    --stop:#B59AFF;--stop-soft:#271F47;--on-stop:#150D33;
+    --wait:#EBB052;--wait-soft:#372A12;
+    --safe:#55CF8F;--safe-soft:#123021;
+    --code-bg:#0A101D;--code-ink:#DDE3EE;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1525;--surface:#141D30;--ink:#E7EBF3;--muted:#9BA7BE;--line:#27324A;--tile:#1C2740;
+  --attack:#FF7A6B;--attack-soft:#3B1E21;--on-attack:#2A0D0A;
+  --stream:#7FA6FF;--stream-soft:#172848;--on-stream:#0B1530;
+  --stop:#B59AFF;--stop-soft:#271F47;--on-stop:#150D33;
+  --wait:#EBB052;--wait-soft:#372A12;
+  --safe:#55CF8F;--safe-soft:#123021;
+  --code-bg:#0A101D;--code-ink:#DDE3EE;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--stream)}
+:focus-visible{outline:2px solid var(--stream);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none !important}
+.wrap{max-width:1040px;margin:0 auto;padding:22px 20px 48px}
+.main-col{min-width:0}
+main{container-type:inline-size;container-name:main}
+[id^="sec-"],#flow{scroll-margin-top:16px}
+
+/* Site header and tabs */
+/* Contents: a sticky sidebar on wide screens, a drawer from the left on smaller ones */
+.topbar{display:none}
+.toc{font-size:15px}
+.toc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.toc-name{margin:0;font:600 19px/1.2 var(--cond)}
+.toc-desc{margin:6px 0 18px;font-size:13px;color:var(--muted)}
+.toc-list,.toc-sub{list-style:none;margin:0;padding:0}
+.toc-page>a{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none;line-height:1.35}
+.toc-page>a:hover{background:var(--surface)}
+.toc-page.current>a{background:var(--surface);font-weight:600;box-shadow:inset 3px 0 0 var(--stream)}
+.tn{flex:0 0 auto;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);font:600 12px/1 var(--cond);color:var(--muted);transform:translateY(-1px)}
+.toc-page.current .tn{border-color:var(--stream);color:var(--stream)}
+.toc-group{margin:16px 10px 4px;font-size:13px;color:var(--muted)}
+.toc-sub{margin:2px 0 8px 20px;border-left:1px solid var(--line);animation:up .3s ease both}
+.toc-sub button{display:block;width:100%;margin-left:-1px;padding:5px 10px;border:0;border-left:2px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;line-height:1.35;text-align:left;cursor:pointer;transition:color .2s,border-color .2s}
+.toc-sub button:hover{color:var(--ink)}
+.toc-sub button.on{color:var(--ink);font-weight:600;border-left-color:var(--stream)}
+.toc-toggle{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px/1 var(--sans);cursor:pointer}
+.toc-toggle svg,.toc-close svg{width:18px;height:18px}
+.topbar-name{font:600 17px/1.2 var(--cond);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc-close{display:none;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.toc-backdrop{position:fixed;inset:0;z-index:70;background:rgba(10,15,30,.45);animation:fadeIn .2s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (min-width:1100px){
+  .wrap{max-width:1320px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:48px;align-items:start}
+  .toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 22px);max-height:calc(100vh - 44px);overflow-y:auto;padding-right:14px;border-right:1px solid var(--line)}
+}
+@media (max-width:1099px){
+  .topbar{display:flex;align-items:center;gap:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:40;padding:10px 20px;background:var(--paper);border-bottom:1px solid var(--line)}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+  html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 64px)}
+  .wrap{padding-top:22px}
+  .toc{position:fixed;top:0;bottom:0;left:0;z-index:80;width:min(320px,86vw);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:var(--paper);box-shadow:0 0 40px rgba(10,20,40,.3);transform:translateX(-105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+  body.toc-open .toc{transform:none;visibility:visible;transition:transform .25s ease}
+  body.toc-open{overflow:hidden}
+  .toc-close{display:inline-flex}
+}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:500 15px/1 var(--sans);padding:12px 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn-play{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+
+/* Start view */
+.hero h1{font:600 clamp(34px,5.4vw,56px)/1.04 var(--cond);letter-spacing:-.01em;margin:0 0 14px;max-width:16ch}
+.lede{font-size:clamp(18px,2.2vw,21px);line-height:1.5;color:var(--muted);max-width:54ch;margin:0 0 26px}
+.tiles{display:grid;gap:4px;cursor:pointer;margin-bottom:12px}
+.tile{display:block;aspect-ratio:1;border-radius:3px;background:var(--tile);transition:background-color .2s}
+.tile.r{background:var(--attack)}
+.tile.b{background:var(--stream);animation:popIn .3s ease both}
+.tile.g{background:var(--attack);opacity:.2}
+.tiles-key{font-size:14px;color:var(--muted);max-width:70ch;margin:0 0 44px}
+.section{margin:0 0 48px}
+.section h2{font:600 26px/1.2 var(--cond);margin:0 0 12px}
+.intro{margin:0 0 18px;color:var(--muted);max-width:66ch}
+.cx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:stretch}
+@media (max-width:760px){.cx{grid-template-columns:minmax(0,1fr)}}
+.clues{display:grid;gap:10px}
+.clue-card{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s,border-color .15s,opacity .3s}
+.clue-card:hover:not(:disabled){border-color:var(--stream);transform:translateX(4px)}
+.cc-sys{font-size:13px;color:var(--muted)}
+.cc-txt{font-weight:600}
+.cc-act{font-size:14px;font-weight:500;color:var(--stream)}
+.clue-card:disabled{opacity:.55;cursor:default}
+.clue-card:disabled .cc-act{color:var(--safe)}
+.engine{display:flex;flex-direction:column;min-height:220px;padding:16px 18px;border-radius:14px;border:2px solid var(--line);background:var(--surface);transition:border-color .3s,box-shadow .3s}
+.eng-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.eng-name{display:flex;align-items:center;gap:8px;font:600 18px/1.2 var(--cond)}
+.eng-bell{display:none;color:var(--stream)}
+.eng-bell svg{width:20px;height:20px}
+.eng-dots{display:flex;gap:6px}
+.eng-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--tile);transition:background-color .3s,transform .3s}
+.eng-dots i.on{background:var(--stream);transform:scale(1.2)}
+.eng-list{list-style:none;margin:12px 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;flex:1;align-content:flex-start}
+.eng-list li{padding:5px 11px;border-radius:999px;background:var(--stream-soft);color:var(--stream);font-size:13px;font-weight:500;animation:chipIn .4s cubic-bezier(.3,1.5,.5,1) both}
+.eng-status{margin:0;font-size:15px}
+.engine.found{border-color:var(--stream);box-shadow:0 0 0 5px var(--stream-soft);animation:found .8s ease}
+.engine.found .eng-bell{display:inline-flex}
+.engine.found .eng-bell svg{transform-origin:50% 15%;animation:ring 1s .1s ease both}
+.engine.found .eng-status{font-weight:600;color:var(--stream)}
+.eng-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;animation:up .4s ease both}
+.start-cta{margin:0 0 18px}
+.picker{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);counter-reset:sc}
+.picker li{counter-increment:sc}
+.picker a{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.picker a::before{content:counter(sc);grid-row:1 / 3;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);font:600 14px/1 var(--cond);color:var(--muted)}
+.p-title{font:600 20px/1.25 var(--cond)}
+.p-blurb{grid-column:2;color:var(--muted);font-size:15px}
+.p-go{grid-column:3;grid-row:1 / 3;font-weight:500;font-size:15px;color:var(--stream);white-space:nowrap}
+.picker a:hover .p-title{color:var(--stream)}
+.quiet h2{font-size:20px}
+.facts{list-style:none;padding:0;margin:0;display:grid;gap:12px;max-width:72ch;font-size:15px;color:var(--muted)}
+.facts li{padding-left:14px;border-left:3px solid var(--line)}
+.facts .src{display:block;font-size:13px;margin-top:2px}
+
+/* Scenario view */
+.sc-title{font:600 clamp(30px,4.6vw,46px)/1.08 var(--cond);letter-spacing:-.01em;margin:0 0 10px}
+.sc-story{font-size:clamp(18px,2.1vw,21px);line-height:1.5;max-width:56ch;margin:0;color:var(--muted)}
+.term{border-bottom:1.5px dotted currentColor;cursor:help}
+.track{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:24px}
+.steps-bar{display:flex;align-items:center;gap:8px;list-style:none;margin:0;padding:0}
+.steps-bar li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--muted)}
+.steps-bar li+li::before{content:"";width:28px;height:2px;border-radius:2px;background:var(--line);transition:background-color .4s}
+.steps-bar .n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:var(--surface);font:600 14px/1 var(--cond);transition:background-color .3s,border-color .3s,color .3s}
+.steps-bar li.on{color:var(--ink);font-weight:600}
+.steps-bar li.on .n{border-color:var(--stream);color:var(--stream);animation:popIn .35s ease both}
+.steps-bar li.done .n{background:var(--stream);border-color:var(--stream);color:var(--on-stream)}
+.steps-bar li.done+li::before{background:var(--stream)}
+.pos{font-size:14px;color:var(--muted)}
+.case{margin:24px 0 0;font-weight:600;color:var(--safe)}
+@media (max-width:560px){.steps-bar{gap:6px}.steps-bar li{font-size:14px;gap:6px}.steps-bar li+li::before{width:12px}}
+.status{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:end;margin-top:14px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.k{display:block;font-size:13px;color:var(--muted)}
+.clock b{display:block;min-width:6ch;margin-top:4px;font:600 38px/1 var(--cond);font-variant-numeric:tabular-nums}
+.meter{height:10px;margin-top:8px;border-radius:999px;background:var(--tile);overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:999px;background:var(--safe);transition:width .7s cubic-bezier(.3,.7,.2,1),background-color .3s}
+.meter.flash{animation:flash .9s ease}
+
+/* The race: attacker and defence on one clock */
+.lanes{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);margin-top:22px;font-weight:600;font-size:15px}
+.lanes .la{color:var(--attack);padding-right:14px}
+.lanes .ld{color:var(--stream);padding-left:14px}
+.race{list-style:none;margin:6px 0 0;padding:0}
+.race.clickable{cursor:pointer}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr)}
+.cell-a{padding-right:14px}
+.cell-d{padding-left:14px}
+.cell-t{position:relative;display:flex;flex-direction:column;align-items:center;padding:14px 0 10px;min-height:58px}
+.cell-t::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);transform-origin:top;background:var(--line);animation:draw .45s ease both}
+.dot{position:relative;display:block;width:12px;height:12px;border-radius:50%;background:currentColor;color:var(--muted);box-shadow:0 0 0 4px var(--paper);animation:pop .4s .15s cubic-bezier(.3,1.6,.5,1) both}
+.dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ripple 1s .3s ease-out both}
+.cell-t span{position:relative;margin-top:6px;padding:2px 4px;background:var(--paper);font:500 13px/1.2 var(--cond);color:var(--muted);font-variant-numeric:tabular-nums;text-align:center;animation:up .35s .2s ease both}
+.row.gap .cell-t{min-height:0;padding:6px 0}
+.row.gap .cell-t::before{background:repeating-linear-gradient(to bottom,var(--line) 0 4px,transparent 4px 9px)}
+.row.gap .cell-t span{margin:0;font-style:italic}
+.row.ctx .cell-t{grid-column:2;grid-row:1}
+.row.ctx .cell-c{grid-column:1 / -1;grid-row:2;display:flex;justify-content:center;padding-bottom:6px}
+.d-attack{color:var(--attack)}.d-blocked,.d-safe{color:var(--safe)}.d-clue,.d-alert{color:var(--stream)}
+.d-stop{color:var(--stop)}.d-wait{color:var(--wait)}.d-context{color:var(--muted)}
+.ev{padding:12px 0 14px}
+.cell-a .ev{animation:inL .45s .2s ease both}
+.cell-d .ev{animation:inR .45s .2s ease both}
+.cell-c .ev{animation:up .45s .2s ease both}
+.ev-h{display:flex;gap:9px;align-items:flex-start;font-weight:600;line-height:1.35}
+.ev-h svg{flex:0 0 18px;width:18px;height:18px;margin-top:1px}
+.ev p{margin:4px 0 0 27px;color:var(--muted);font-size:15px;line-height:1.5}
+.lane-tag{display:none;margin:0 0 4px 27px;font-size:12px;font-weight:500}
+.cell-a .lane-tag{color:var(--attack)}
+.cell-d .lane-tag{color:var(--stream)}
+.k-attack svg{color:var(--attack)}
+.k-attack .ev-h svg{animation:zap .5s .45s ease both}
+.k-blocked svg,.k-blocked .ev-h{color:var(--safe)}
+.k-blocked .ev-h{animation:deny .5s .7s ease both}
+.k-blocked .ev-h svg path,.k-safe .ev-h svg path{stroke-dasharray:14;animation:dash .5s .55s ease both}
+.k-clue svg{color:var(--stream)}
+.k-alert,.k-stop,.k-wait,.k-safe{margin:6px 0 10px;padding:11px 13px 13px;border-radius:10px}
+.k-alert{background:var(--stream-soft);box-shadow:inset 3px 0 0 var(--stream)}
+.k-alert svg{color:var(--stream)}
+.k-alert .ev-h svg{transform-origin:50% 15%;animation:ring 1s .55s ease both}
+.k-stop{position:relative;background:var(--stop);color:var(--on-stop)}
+.k-stop::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--stop);opacity:0;pointer-events:none;animation:shock .9s .5s ease-out both}
+.k-stop p,.k-stop svg,.k-stop .lane-tag{color:var(--on-stop)}
+.k-stop p{opacity:.92}
+.k-stop .ev-h svg{animation:zap .5s .45s ease both}
+.k-wait{background:var(--wait-soft)}
+.k-wait svg,.k-wait .ev-h{color:var(--wait)}
+.k-wait .ev-h svg path{transform-box:view-box;transform-origin:12px 12px;animation:spin 4s linear infinite}
+.k-safe{background:var(--safe-soft)}
+.k-safe svg,.k-safe .ev-h{color:var(--safe)}
+.k-context{width:100%;max-width:540px;padding:10px 14px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.k-context .ev-h{font-weight:500}
+.k-context svg{color:var(--muted)}
+.row.pick{position:relative;display:flex;justify-content:center;padding:8px 0 10px}
+.row.pick::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:var(--line)}
+.pick-pill{position:relative;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;background:var(--surface);border:2px solid currentColor;animation:popIn .4s cubic-bezier(.3,1.5,.5,1) both}
+.pick-pill.p-alert{color:var(--stream)}
+.pick-pill.p-stop{color:var(--stop)}
+@media (max-width:680px){
+  .lanes{display:none}
+  .row{grid-template-columns:72px minmax(0,1fr)}
+  .row:not(.gap) .cell-t span{white-space:nowrap}
+  .cell-t{grid-column:1;grid-row:1 / span 2}
+  .cell-a,.cell-d{grid-column:2;padding:0 0 0 8px}
+  .cell-a:empty,.cell-d:empty{display:none}
+  .row.ctx .cell-t{grid-column:1;grid-row:1}
+  .row.ctx .cell-c{grid-column:2;grid-row:1;justify-content:flex-start;padding:8px 0 8px 8px}
+  .row.pick{justify-content:flex-start;padding-left:80px}
+  .row.pick::before{left:36px}
+  .lane-tag{display:block}
+  .clock b{font-size:32px}
+}
+
+/* The one button that moves the story ahead, and the decision */
+.action{margin-top:8px}
+.next{--lane:var(--stream);--on-lane:var(--on-stream);display:flex;align-items:center;gap:16px;width:100%;max-width:580px;margin:12px auto 0;padding:16px 22px 16px 16px;border:0;border-radius:16px;background:var(--lane);color:var(--on-lane);font:inherit;text-align:left;cursor:pointer;box-shadow:0 12px 26px -14px var(--lane);animation:up .35s ease both;transition:transform .15s,box-shadow .15s}
+.next.lane-a{--lane:var(--attack);--on-lane:var(--on-attack)}
+.next:hover{transform:translateY(-2px);box-shadow:0 16px 30px -14px var(--lane)}
+.next:active{transform:translateY(0)}
+.next:focus-visible{outline:3px solid var(--lane);outline-offset:3px}
+.next-ic{position:relative;flex:0 0 52px;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22)}
+.next-ic svg{width:22px;height:22px;margin-left:3px}
+.next-ic::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid currentColor;opacity:0;pointer-events:none;animation:pulse 1.8s ease-out infinite}
+.next-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.next-label{font:600 20px/1.25 var(--sans)}
+.next-hint{font-size:14px;line-height:1.4;opacity:.95}
+.pick-hint{margin:-8px 0 14px;font-size:14px;color:var(--muted)}
+@keyframes pulse{0%{opacity:.85;transform:scale(.92)}100%{opacity:0;transform:scale(1.45)}}
+.decide{padding:18px 20px 20px;border-radius:14px;background:var(--surface);border:1px solid var(--line);animation:popIn .35s ease both}
+.decide h2{margin:0 0 14px;font:600 22px/1.3 var(--cond)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.choices{grid-template-columns:1fr}}
+.choice{padding:18px 16px;border-radius:12px;border:2px solid var(--stream);background:var(--surface);color:var(--stream);font:600 18px/1.3 var(--sans);cursor:pointer;transition:transform .15s,background-color .15s;animation:up .4s ease both}
+.choice + .choice{animation-delay:.08s}
+.choice:hover{transform:translateY(-2px);background:var(--stream-soft)}
+.choice.c-stop{border-color:var(--stop);color:var(--stop)}
+.choice.c-stop:hover{background:var(--stop-soft)}
+
+/* Result: both endings side by side */
+.result{margin-top:16px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);animation:rise .5s ease both}
+.cmp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:680px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.opt{padding:16px 18px;border-radius:12px;border:2px solid transparent}
+.opt.chosen{border-color:currentColor;animation:popIn .45s .05s ease both}
+.opt.other{animation:inR .5s .5s ease both}
+.opt.good,.opt.calm{background:var(--safe-soft);color:var(--safe)}
+.opt.warn{background:var(--wait-soft);color:var(--wait)}
+.opt.bad{background:var(--attack-soft);color:var(--attack)}
+.opt-tag{display:block;margin-bottom:6px;font-size:13px;font-weight:600}
+.res-h{display:flex;align-items:flex-start;gap:10px}
+.res-h svg{flex:0 0 26px;width:26px;height:26px;margin-top:1px}
+.res-h svg path,.res-h svg circle{stroke-dasharray:80;animation:dash80 .9s .25s ease both}
+.opt h2{margin:0;font:600 clamp(20px,2.6vw,25px)/1.2 var(--cond)}
+.opt h3{margin:0;font:600 clamp(18px,2.2vw,21px)/1.25 var(--cond)}
+.opt p{margin:8px 0 0;color:var(--ink);max-width:60ch}
+.legit{margin:16px 4px 0;font-size:15px;animation:up .4s .9s ease both}
+.linkish{margin-left:4px;padding:0;border:0;background:none;color:var(--stream);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 4px 2px}
+.after{display:grid;gap:10px;max-width:74ch;margin:30px 0 22px;font-size:15px}
+.after p{margin:0}
+.after .muted{color:var(--muted)}
+details{border-top:1px solid var(--line);padding:14px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600}
+.tech h3{margin:20px 0 8px;font:600 15px/1.3 var(--sans)}
+.tech p{margin:0;max-width:74ch}
+.tbl{overflow-x:auto;margin-top:12px}
+table{width:100%;min-width:560px;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted)}
+pre{margin:8px 0 0;padding:14px 16px;overflow-x:auto;border-radius:10px;background:var(--code-bg);color:var(--code-ink);font:13px/1.6 var(--mono)}
+.notes{margin:10px 0 0;padding-left:20px;max-width:74ch}
+.notes li{margin:6px 0}
+.foot{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);max-width:84ch}
+.tip{position:fixed;z-index:50;display:none;max-width:min(280px,calc(100vw - 16px));padding:8px 11px;border-radius:8px;background:var(--ink);color:var(--paper);font:14px/1.45 var(--sans);pointer-events:none;box-shadow:0 6px 20px rgba(10,20,40,.22)}
+.fly{position:fixed;z-index:60;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--stream);color:var(--on-stream);font:500 13px/1.2 var(--sans);pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 6px 18px rgba(31,91,224,.3)}
+
+
+/* Architecture view: signals, IBM Confluent, act, joined by moving data */
+.arch-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px 0 18px}
+.arch-pick .k{display:inline;margin-right:4px;font-size:14px}
+.chip{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px/1 var(--sans);cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.chip:hover{border-color:var(--stream)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.arch{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1.15fr) 40px minmax(0,1.1fr);align-items:stretch}
+.zone{padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.zone h2{margin:0;font:600 20px/1.25 var(--cond)}
+.zsub{margin:2px 0 12px;font-size:14px;color:var(--muted)}
+.z-cf{background:var(--stream-soft);border:2px solid var(--stream)}
+.z-cf h2{color:var(--stream)}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.item{padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);transition:opacity .3s,border-color .3s,box-shadow .3s}
+.item>b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+.item>span{display:block;font-size:13px;line-height:1.4;color:var(--muted)}
+.item.dim{opacity:.35}
+.item.hl{border-color:var(--stream);box-shadow:0 0 0 3px var(--stream-soft);animation:hl .7s ease}
+.item.p.hl{border-color:var(--stop);box-shadow:0 0 0 3px var(--stop-soft)}
+.missed{margin-top:12px;padding:10px;border:1.5px dashed var(--muted);border-radius:12px}
+.missed .k{margin:0 0 8px}
+.blk{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.blk h3{margin:0 0 4px;font:600 16px/1.3 var(--sans)}
+.blk>p{margin:0;font-size:14px;color:var(--muted)}
+.blk .k{margin:12px 0 6px}
+.topics{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.topics li{padding:6px 8px;border-radius:7px;background:var(--stream-soft);color:var(--stream);font:12.5px/1 var(--mono);animation:chipIn .35s cubic-bezier(.3,1.5,.5,1) both}
+.pattern{margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:14px;color:var(--ink)}
+.gov{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.s1{box-shadow:inset 3px 0 0 var(--stream)}
+.s1 h3{color:var(--stream)}
+.s2{margin-top:10px;box-shadow:inset 3px 0 0 var(--stop)}
+.s2 h3{color:var(--stop)}
+.guard{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.pipe,.vpipe{position:relative}
+.pipe::before{content:"";position:absolute;left:4px;right:4px;top:50%;border-top:2px dashed var(--stream)}
+.vpipe{height:34px}
+.vpipe::before{content:"";position:absolute;top:3px;bottom:3px;left:50%;border-left:2px dashed var(--stream)}
+.pipe i,.vpipe i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--stream)}
+.pipe i{top:calc(50% - 4px);left:0;animation:flowX 2.2s linear infinite}
+.vpipe i{top:0;left:calc(50% - 3px);animation:flowY 1.6s linear infinite}
+.pipe i:nth-child(2){animation-delay:.73s}.pipe i:nth-child(3){animation-delay:1.46s}
+.vpipe i:nth-child(2){animation-delay:.8s}
+.loop{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border:1.5px dashed var(--stop);border-radius:14px;font-size:14px}
+.loop svg{flex:0 0 20px;width:20px;height:20px;color:var(--stop);margin-top:1px}
+.loop p{margin:0}
+.flow{margin-top:30px}
+.flow h2{margin:0 0 12px;font:600 24px/1.25 var(--cond)}
+.fsteps{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:76ch}
+.fsteps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;animation:up .4s ease both}
+.fn{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);font:600 14px/1 var(--cond);color:var(--muted);background:var(--surface)}
+.fsteps li.st1 .fn{border-color:var(--stream);color:var(--stream)}
+.fsteps li.st2 .fn{border-color:var(--stop);color:var(--stop)}
+.fsteps b{display:block}
+.fsteps p{margin:2px 0 0;color:var(--muted)}
+.flow .btn{margin-top:16px}
+.arch-link{margin:20px 0 0}
+.after-pick{margin:16px 0 0;font-size:15px;color:var(--muted)}
+
+/* Architecture inside each scenario: only this attack's path */
+.arch-in{margin:34px 0 28px}
+.arch-in>h2{margin:0;font:600 24px/1.25 var(--cond)}
+.arch-in>.zsub{margin:4px 0 14px}
+.zh{margin:0 0 10px;font:600 18px/1.25 var(--cond)}
+.z-cf .zh{color:var(--stream)}
+.blk h4{margin:0 0 6px;font:600 15px/1.3 var(--sans)}
+.s1 h4{color:var(--stream)}
+.s2 h4{color:var(--stop)}
+.blk>p.fl{margin:0;font-size:14px;color:var(--ink)}
+.item.missed-item{border-style:dashed;border-color:var(--muted)}
+.tag-missed{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.arch-in .fsteps{margin-top:20px}
+.arch-in .fsteps li,.arch-in .topics li{animation:none}
+.arch-in .blk{transition:box-shadow .3s,opacity .3s}
+.arch-in .s1.used{box-shadow:inset 3px 0 0 var(--stream),0 0 0 3px var(--stream-soft)}
+.arch-in .s2.used{box-shadow:inset 3px 0 0 var(--stop),0 0 0 3px var(--stop-soft)}
+.arch-in .s2.skipped h4,.arch-in .s2.skipped .items{opacity:.4}
+.skip-note{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.overview{margin:14px 0 0;font-size:15px}
+/* Acronyms page: the shorthand set large, the meaning beside it */
+.acr-tip{margin:14px 0 0;font-size:15px;color:var(--muted);max-width:66ch}
+.acr{margin:14px 0 0;max-width:860px}
+.acr-group{margin-top:40px}
+.acr-desc{margin:4px 0 0;font-size:15px;color:var(--muted);max-width:66ch}
+.acr-h3{margin:28px 0 0;font:600 18px/1.3 var(--sans)}
+.acr-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 24px;padding:14px 0;border-top:1px solid var(--line)}
+.acr-row:last-child{border-bottom:1px solid var(--line)}
+.acr dt{margin:0;font:600 26px/1.15 var(--cond);color:var(--ink)}
+.acr.names dt{font-size:19px;line-height:1.3}
+.acr dd{margin:0}
+.acr-full{display:block;margin-bottom:2px;font-weight:600}
+.acr dd span{color:var(--muted)}
+.acr-h2{margin:0;font:600 26px/1.2 var(--cond)}
+@media (max-width:600px){.acr-row{grid-template-columns:minmax(0,1fr)}}
+@keyframes flowX{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
+@keyframes flowY{0%{top:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:calc(100% - 8px);opacity:0}}
+@keyframes hl{0%{box-shadow:0 0 0 0 transparent}40%{box-shadow:0 0 0 7px var(--stream-soft)}100%{box-shadow:0 0 0 3px var(--stream-soft)}}
+@container main (max-width:860px){
+  .arch{grid-template-columns:minmax(0,1fr)}
+  .pipe{height:40px}
+  .pipe::before{left:50%;right:auto;top:4px;bottom:4px;border-top:0;border-left:2px dashed var(--stream)}
+  .pipe i{top:0;left:calc(50% - 3px);animation-name:flowY}
+}
+@media (prefers-reduced-motion: reduce){.pipe i,.vpipe i{display:none}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+@keyframes draw{from{transform:translateX(-50%) scaleY(0)}to{transform:translateX(-50%) scaleY(1)}}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes popIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes chipIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes ripple{from{opacity:.75;transform:scale(.6)}to{opacity:0;transform:scale(2.4)}}
+@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+@keyframes shock{0%{opacity:0;transform:scale(1)}15%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.05,1.3)}}
+@keyframes deny{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dash{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}
+@keyframes dash80{from{stroke-dashoffset:80}to{stroke-dashoffset:0}}
+@keyframes zap{0%{opacity:0;transform:scale(.4)}55%{opacity:1;transform:scale(1.35)}100%{opacity:1;transform:scale(1)}}
+@keyframes breathe{0%,100%{opacity:0;transform:scale(.98)}50%{opacity:.35;transform:scale(1)}}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 transparent}40%{box-shadow:0 0 0 6px var(--attack-soft)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes found{0%{transform:scale(1)}30%{transform:scale(1.02)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button type="button" class="toc-toggle" id="tocToggle" aria-controls="toc" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Contents</button>
+  <span class="topbar-name">Defending at machine speed</span>
+</div>
+<div class="wrap">
+  <nav class="toc" id="toc" aria-label="Contents">
+    <div class="toc-head">
+      <p class="toc-name">Defending at machine speed</p>
+      <button type="button" class="toc-close" id="tocClose" aria-label="Close contents"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p class="toc-desc">A simulated demo of real-time defence against AI-speed attacks, on IBM Confluent</p>
+    <ol class="toc-list" id="tocList"></ol>
+  </nav>
+  <div class="main-col">
+    <main id="app"></main>
+    <p class="foot">Simulated demo. Timings are compressed and illustrative; real speed depends on how quickly each system delivers its data. Based on “Defending at machine speed” (IBM Consulting and IBM Confluent, December 2026) and the public research linked on each page.</p>
+  </div>
+</div>
+<div class="toc-backdrop" id="tocBackdrop" hidden></div>
+<script>
+(function(){
+'use strict';
+const $=(s,r)=>(r||document).querySelector(s);
+const reduceMQ=window.matchMedia('(prefers-reduced-motion: reduce)');
+const smooth=()=>reduceMQ.matches?'auto':'smooth';
+const VERB=window.matchMedia('(hover: none) and (pointer: coarse)').matches?'Tap':'Click';
+
+/* Plain-English definitions, shown when someone hovers or taps a dotted term */
+const G={
+  'cloud vault':'A locked store where a company keeps its most sensitive passwords and keys.',
+  'real-time engine':'IBM Confluent with Flink. It streams events from every system as they happen and spots patterns across them in seconds.',
+  'pass':'A temporary access token an app gets after it signs in. It keeps working until it expires.',
+  'mfa':'Multi-factor authentication: the extra check when you sign in, such as a code on your phone.',
+  'security key':'A small device you tap to prove it’s you. Unlike a code, it can’t be read out to a caller.',
+  'app permission':'Clicking “Allow” gives an app ongoing access to your data without your password. Technical teams call this OAuth.',
+  'open-source package':'A free, shared building block of code. Most software is assembled from hundreds of them.',
+  'build system':'The automated pipeline that assembles and ships a company’s software. It holds keys to many systems.',
+  'ai assistant':'Software that reads, writes and takes actions for you, such as sending emails or looking up records.',
+  'policy gateway':'A checkpoint every AI action passes through, so risky actions can be refused before they happen.',
+  'maintenance window':'An approved time slot for planned changes to important systems, often at night.',
+  'firewall':'The filter at the edge of the network that decides which traffic gets in.'
+};
+function T(s){
+  if(!s) return '';
+  return s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,disp,key)=>{
+    const d=G[(key||disp).toLowerCase()];
+    return d?'<span class="term" tabindex="0" data-def="'+d+'">'+disp+'</span>':disp;
+  });
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const ICON={
+  attack:svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+  blocked:svg('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
+  clue:svg('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.3-4.3"/>'),
+  alert:svg('<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+  stop:svg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.8 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'),
+  wait:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+  safe:svg('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
+  context:svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
+  chev:svg('<path d="m6 9 6 6 6-6"/>'),
+  loop:svg('<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/>')
+};
+const RICON={
+  good:svg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.8 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'),
+  calm:svg('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
+  warn:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+  bad:svg('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>')
+};
+const KIND={attack:'Attacker step',blocked:'Blocked',clue:'Clue',alert:'Alert',stop:'Stopped',wait:'Waiting for a person',safe:'All clear',context:'Meanwhile'};
+const LABEL={alert:'Alert a person',stop:'Stop it automatically'};
+
+/* Event helpers: t is simulated seconds since the scenario started */
+const A=(t,title,text,threat)=>({t,lane:'a',kind:'attack',title,text,threat});
+const B=(t,title,text,threat)=>({t,lane:'a',kind:'blocked',title,text,threat});
+const C=(t,title,text,threat)=>({t,lane:'c',kind:'context',title,text,threat});
+const Q=(t,title,text,threat)=>({t,lane:'d',kind:'clue',title,text,threat});
+const AL=(t,title,text,threat)=>({t,lane:'d',kind:'alert',title,text,threat});
+const S=(t,title,text,threat)=>({t,lane:'d',kind:'stop',title,text,threat});
+const W=(t,title,text,threat)=>({t,lane:'d',kind:'wait',title,text,threat});
+const OK=(t,title,text,threat)=>({t,lane:'d',kind:'safe',title,text,threat});
+
+/* Each scenario plays in three beats: the attack (click 1), the alarm (click 2), then the viewer's call.
+   beat1 = steps shown by the first click; decideAt = steps shown before the choice.
+   build(mode) returns that ending; build(mode,true) returns the normal, harmless look-alike. */
+const SCEN=[
+{
+  id:'password-in-code',tab:'Password in code',title:'A password left in code',
+  blurb:'A cloud password leaks on GitHub, and a bot races to use it.',
+  trend:'leaked passwords',
+  fact:'Microsoft documented attackers getting from an exposed GitHub password to data in a company’s cloud vault in about five minutes.',
+  src:[{l:'Microsoft Threat Intelligence, cited in the ARTEX point of view'}],
+  cant:'It can’t undo the mistake. If the bot signs in before the cancel, the [[pass]] it gets can last up to about an hour, so blocking passwords before they’re published and using short-lived credentials matter most.',
+  legit:null,
+  beat1:2,decideAt:3,
+  build(mode){
+    const base=[
+      C(0,'A developer publishes code with a password in it','It’s the password an app uses to reach the [[cloud vault]].',20),
+      Q(0.4,'GitHub flags the exposed password','The warning streams into the [[real-time engine]] within seconds.',35),
+      AL(0.6,'Top-priority alert','A live password in public is an emergency on its own. The security team and the app’s owner are told at once.',80)];
+    if(mode==='alert') return {ev:[...base,
+      A(2.1,'The bot signs in with the password','Nothing stands in its way. An alert only informs people.',90),
+      A(250,'The bot reads secrets from the cloud vault','Now it holds keys to more of the company’s systems.',98),
+      AL(251,'Alert upgraded: the attacker is inside','The engine links the leak, the sign-in and the vault reads into one story for the team.',98),
+      W(252,'Waiting for someone to cancel the password','Until a person acts, the attacker keeps going.')],
+      result:{tone:'warn',title:'Alert in 0.6 seconds, but the attacker got in',text:'Spotting it was fast. Stopping it depended on a person, and the bot reached the vault about four minutes after the leak.'}};
+    return {ev:[...base,
+      S(1.4,'Password cancelled automatically','An app can’t answer a security question, so the safe move is to cancel its password. Safety limits keep emergency accounts untouched.',35),
+      B(2.1,'The bot tries the password: rejected','The password no longer exists.',15),
+      OK(320,'Sign-in records confirm the bot never got in','These records arrive minutes later. The engine checks them anyway.',5)],
+      result:{tone:'good',title:'Stopped 1.4 seconds after the leak',text:'The password was cancelled before the bot could use it.'}};
+  },
+  tech:{
+    signals:[
+      ['GitHub secret scanning','An exposed password, as soon as it’s found','Webhooks or audit-log streaming, in seconds'],
+      ['Microsoft Entra ID sign-ins','Whether the password was used','Log export, commonly 5 to 15 minutes behind'],
+      ['Azure Key Vault audit logs','Which secrets were read','Diagnostic logs, minutes behind'],
+      ['ServiceNow and the SIEM','Where the case and the alert go','Sink connectors out of IBM Confluent']],
+    logic:'Raise top priority on the leak itself, without waiting for sign-in logs. When those arrive, join the leak, the first use and the vault reads for the same identity within 15 minutes.',
+    stop:'Contain fast, right after the event: delete or rotate the exposed secret through Entra (Microsoft Graph). It’s a machine identity, so there’s no one to challenge with MFA.',
+    sql:`-- 1) Act on the leak itself
+INSERT INTO p1_alerts
+SELECT identity, 'LEAKED_SECRET' AS reason, ts
+FROM github_secret_alerts
+WHERE identity_type = 'service_principal'
+  AND env = 'prod';
+
+-- 2) When sign-in logs land: was the secret used?
+INSERT INTO escalations
+SELECT l.identity, u.ts AS first_use, 'ACTIVE_COMPROMISE' AS reason
+FROM github_secret_alerts AS l
+JOIN entra_signins AS u
+  ON  u.identity = l.identity
+  AND u.ts BETWEEN l.ts AND l.ts + INTERVAL '15' MINUTE;`,
+    sources:[{l:'“Defending at machine speed”, slides 6 and 10 (detections and the leaked-secret sequence)'}]
+  },
+  notes:[
+    'Frame it as a race between a bot and your response time. Let the audience make the call at the alarm.',
+    'The key design choice: act on the leak itself, not on the sign-in. Sign-in logs commonly arrive 5 to 15 minutes later.',
+    'Be candid about the gap: if the bot signs in before the cancel, its pass can last up to about an hour. Short-lived workload identities close it.'
+  ]
+},
+{
+  id:'fake-it-call',tab:'Fake IT call',title:'The fake IT call',
+  blurb:'A cloned voice talks the help desk into resetting an executive’s sign-in.',
+  trend:'help-desk deepfakes',
+  fact:'In August 2026, voice-phishing calls targeted the help desks of major Wall Street firms, including Citadel, Millennium and Point72.',
+  src:[{l:'TechTarget, 2026',u:'https://www.techtarget.com/cybersecurity/feature/Help-desk-deepfakes-Why-CISOs-must-rethink-verification'}],
+  cant:'It can’t tell a cloned voice from a real one. It catches what happens after the reset. The strongest fix is a help-desk rule: always call back on a known number.',
+  legit:{q:'And if it’s the real employee?',a:'No alarm. Same reset, but a known laptop and normal behaviour, so the engine stays quiet.'},
+  beat1:2,decideAt:4,
+  build(mode,v){
+    if(v) return {ev:[
+      C(0,'An employee really did lose their phone','They call the help desk from their desk.',5),
+      Q(180,'A sign-in reset','The help desk resets their [[MFA]]. Routine on its own.',15),
+      C(240,'They sign in from their usual company laptop','Same office, same files as always.'),
+      OK(241,'Looks normal: no alert','A known laptop, the usual place, the usual files. The engine stays quiet.',5)],
+      result:{tone:'calm',title:'No false alarm',text:'Same reset, normal behaviour. The employee gets on with their day.'}};
+    const base=[
+      A(0,'Calls the help desk as a senior executive','The voice is cloned from public videos. The caller sounds rushed and asks for an urgent sign-in reset.',15),
+      Q(180,'Clue: a sign-in reset','The help desk resets the executive’s [[MFA]]. On its own, that’s routine.',25),
+      A(240,'Adds a new phone and signs in from an unknown laptop','The company has never seen this laptop before.',50),
+      AL(241,'Alert: likely account takeover','A reset, a new phone and an unknown laptop within minutes. Each is normal alone; together they’re a takeover pattern.',80)];
+    if(mode==='alert') return {ev:[...base,
+      A(300,'Starts downloading hundreds of files','Board papers, deal documents, payroll.',95),
+      AL(301,'Alert upgraded: files are leaving','The engine adds the mass download to the same case.',95),
+      W(302,'Waiting for someone to reach the real executive','The download continues while the team checks.')],
+      result:{tone:'warn',title:'Alert one second after the takeover, but files were leaving',text:'The pattern was spotted right away. Stopping the download depended on a person.'}};
+    return {ev:[...base,
+      S(242,'Session paused until a [[security key]] is used','The unknown laptop is held until the person proves who they are. The real executive gets a call back on a known number.',35),
+      B(300,'Tries to download files: blocked','The paused session can’t open anything.',15)],
+      result:{tone:'good',title:'Stopped two seconds after the suspicious sign-in',text:'No files left. A call to the real executive settles it.'}};
+  },
+  tech:{
+    signals:[
+      ['ServiceNow','Help-desk tickets for sign-in resets','ServiceNow Source connector, seconds to minutes'],
+      ['Okta or Entra ID','New MFA devices and sign-ins, with device details','Event hooks or log streaming'],
+      ['Intune or other device management','Whether a laptop is company-managed','API, through an HTTP source connector'],
+      ['SharePoint, Box or Google Drive','File downloads per person','Audit-log streaming']],
+    logic:'For the same person within 15 minutes: a help-desk reset, a new MFA device, then a sign-in from an unmanaged laptop. Bulk downloads in the same session escalate the case.',
+    stop:'Contain fast: revoke the sessions, require phishing-resistant MFA before anything else, and confirm with the real person through a call-back on a known number.',
+    sql:`-- Reset, then new MFA device, then unmanaged sign-in (same person, 15 min)
+SELECT r.user_id, r.ts AS reset_at, s.device_id, s.ts AS signin_at
+FROM helpdesk_resets AS r
+JOIN mfa_enrollments AS m
+  ON  m.user_id = r.user_id
+  AND m.ts BETWEEN r.ts AND r.ts + INTERVAL '15' MINUTE
+JOIN signins AS s
+  ON  s.user_id = r.user_id
+  AND s.ts BETWEEN m.ts AND m.ts + INTERVAL '15' MINUTE
+WHERE s.device_managed = FALSE;`,
+    sources:[
+      {l:'TechTarget: help-desk deepfakes and verification (2026)',u:'https://www.techtarget.com/cybersecurity/feature/Help-desk-deepfakes-Why-CISOs-must-rethink-verification'},
+      {l:'Pindrop: Deepfake Readiness Index 2026 recap',u:'https://www.pindrop.com/resources/article/deepfake-readiness-index-2026-recap'}]
+  },
+  notes:[
+    'Be clear this isn’t deepfake detection. It spots the chain of events after the reset, across help-desk, identity, device and file systems from different vendors.',
+    'Pair it with prevention: a call-back rule on a known number for every reset.',
+    'Pindrop reported synthetic-fraud alerts up more than 23-fold compared with late 2024.',
+    'On Microsoft E5, Defender attack disruption can also revoke sessions. Confluent adds the joins across vendors.'
+  ]
+},
+{
+  id:'app-permission',tab:'App permission',title:'The sneaky app permission',
+  blurb:'An employee is tricked into giving a fake app access to customer data.',
+  trend:'abuse of trusted app connections',
+  fact:'Microsoft traced a year of attacks, from mid-2025 to mid-2026, in which callers posing as IT got employees to approve malicious Salesforce apps, or attackers reused access stolen from software vendors.',
+  src:[{l:'Microsoft Security blog, July 2026',u:'https://www.microsoft.com/en-us/security/blog/2026/07/13/defending-saas-based-applications-against-shinyhunters-oauth-abuse'}],
+  cant:'It can’t stop someone clicking “Allow”. Limiting who can approve new apps, and keeping an approved list, prevents most of this.',
+  legit:{q:'And if it’s an approved app?',a:'No alarm. It’s on the approved list and pulls data at its usual pace.'},
+  beat1:3,decideAt:5,
+  build(mode,v){
+    if(v) return {ev:[
+      C(0,'Sales operations installs the company’s approved data tool','It’s on the company’s list of approved apps.',5),
+      Q(1,'A new [[app permission]]','Checked against the approved list: it’s on it.',10),
+      C(120,'The tool syncs records at its usual pace'),
+      OK(121,'Approved app, normal volume: no alert','Nothing to flag.',5)],
+      result:{tone:'calm',title:'No false alarm',text:'Approved tools keep working as usual.'}};
+    const base=[
+      A(0,'Calls an employee, posing as IT support','“We’re fixing a sync problem. Please approve this tool for me.”',15),
+      A(120,'The employee approves a fake “data tool”','No password is stolen. The employee simply grants an [[app permission]].',35),
+      Q(121,'Clue: a new app can read customer data','Salesforce reports the new permission to the [[real-time engine]].',45),
+      A(180,'The app starts exporting customer records','It looks like normal app traffic, and there’s no new sign-in for login checks to catch.',70),
+      AL(182,'Alert: a brand-new app is pulling data in bulk','The engine links the new permission to a sudden surge of records pulled by that same app.',90)];
+    if(mode==='alert') return {ev:[...base,
+      W(183,'Waiting for a Salesforce admin to remove the app','Every minute, more records leave.')],
+      result:{tone:'warn',title:'Alert two seconds into the export, but it kept running',text:'The alert was fast. Cutting the app off depended on a person finding the right admin.'}};
+    return {ev:[...base,
+      S(183,'App cut off and the export stopped','The app’s access is cancelled and its owner is told, with a record of everything it pulled.',30),
+      B(185,'The export stops mid-run','A small batch left before the cut-off.',20)],
+      result:{tone:'good',title:'Stopped three seconds into the export',text:'Only a small batch left before the cut-off, and the team knows exactly which records it was.'}};
+  },
+  tech:{
+    signals:[
+      ['Salesforce connected-app events','A new app permission and who approved it','Salesforce Event Monitoring (real-time events need Shield)'],
+      ['Salesforce API usage','Records pulled per app, minute by minute','Real-time Event Monitoring streams'],
+      ['ServiceNow CMDB','Who owns the Salesforce org','ServiceNow Source connector'],
+      ['Proxy or egress logs','Where the data is going','Log streaming']],
+    logic:'A brand-new app that isn’t on the approved list, plus a surge of records pulled by that same app within 10 minutes. There’s no new sign-in to catch, so the engine watches what the app does.',
+    stop:'Contain fast: revoke the app’s OAuth token and block the connected app, then notify the owner with a record of what was pulled.',
+    sql:`-- New, unapproved app permission, then a burst of records pulled by that app
+SELECT a.app_id, a.approved_by, SUM(q.rows_returned) AS rows_10m
+FROM connected_app_grants AS a
+JOIN api_queries AS q
+  ON  q.app_id = a.app_id
+  AND q.ts BETWEEN a.ts AND a.ts + INTERVAL '10' MINUTE
+WHERE a.app_id NOT IN (SELECT app_id FROM approved_apps)
+GROUP BY a.app_id, a.approved_by
+HAVING SUM(q.rows_returned) > 50000;  -- illustrative threshold`,
+    sources:[
+      {l:'Microsoft Security blog: defending SaaS applications against ShinyHunters OAuth abuse (July 2026)',u:'https://www.microsoft.com/en-us/security/blog/2026/07/13/defending-saas-based-applications-against-shinyhunters-oauth-abuse'},
+      {l:'The Hacker News: Microsoft maps three Salesforce attack paths (July 2026)',u:'https://thehackernews.com/2026/07/microsoft-maps-year-long-shinyhunters.html'}]
+  },
+  notes:[
+    'The key line: no new sign-in happens, so login monitoring is blind. You have to watch what the app does.',
+    'Real-time Salesforce events need Shield Event Monitoring. Check whether the customer has it.',
+    'Mention the vendor-token version too: in one wave, Google’s threat team tied attacks to more than 200 Salesforce instances.'
+  ]
+},
+{
+  id:'poisoned-update',tab:'Poisoned update',title:'The poisoned software update',
+  blurb:'A hijacked open-source package steals the keys from a company’s build.',
+  trend:'software supply-chain worms',
+  fact:'A 2026 campaign attributed to TeamPCP spread from the Trivy security scanner to Checkmarx tools and the Bitwarden command-line tool, planting code that stole developers’ credentials.',
+  src:[{l:'Semgrep, April 2026',u:'https://semgrep.dev/blog/2026/attackers-are-still-coming-for-security-companies-heres-where-we-stand'},{l:'BleepingComputer, April 2026',u:'https://www.bleepingcomputer.com/news/security/bitwarden-cli-npm-package-compromised-to-steal-developer-credentials/'}],
+  cant:'It can’t make a package safe. Pinning versions, waiting before adopting brand-new releases and using short-lived build credentials prevent most of the damage.',
+  legit:{q:'And if it’s a normal update?',a:'No alarm. The build reads no extra keys and talks to no unknown servers.'},
+  beat1:2,decideAt:5,
+  build(mode,v){
+    if(v) return {ev:[
+      C(0,'A normal new version of a package is released','',5),
+      Q(600,'The build pulls the new version','Worth noting, not alarming.',15),
+      C(620,'The build runs as usual','No unusual key access and no unknown servers.'),
+      OK(621,'Normal build: nothing to flag','',5)],
+      result:{tone:'calm',title:'No false alarm',text:'Everyday updates go through untouched.'}};
+    const base=[
+      A(0,'Publishes a poisoned version of a popular package','It carries the real project’s name, so it looks like an ordinary [[open-source package]] update.',15),
+      Q(600,'Clue 1: the build pulls a brand-new version','The [[build system]] downloads the update automatically.',25),
+      A(620,'Hidden code grabs the build’s keys','Cloud keys and code-hosting tokens are copied off the machine.',60),
+      Q(621,'Clue 2: the build talks to a server it has never used','Network records show a first-ever connection from a build machine.',75),
+      AL(622,'Alert: new package, key access and an unknown server in one build','Three small signs from three systems, joined in seconds.',88)];
+    if(mode==='alert') return {ev:[...base,
+      A(645,'Uses the stolen keys to spread to other projects','Worms like this republish themselves with whatever keys they steal.',96),
+      W(646,'Waiting for someone to stop builds and cancel keys','The worm keeps spreading in the meantime.')],
+      result:{tone:'warn',title:'Alert two seconds after the theft, but the stolen keys still worked',text:'The engine spotted it fast. Cancelling the keys depended on a person, and the worm had already moved on.'}};
+    return {ev:[...base,
+      S(623,'Build quarantined, keys cancelled, server blocked','Only this pipeline’s keys are cancelled, so other teams keep working.',30),
+      B(645,'Tries the stolen keys: rejected','They were cancelled 22 seconds earlier.',15)],
+      result:{tone:'good',title:'Stopped three seconds after the keys were taken',text:'The keys were dead before the worm could use them.'}};
+  },
+  tech:{
+    signals:[
+      ['GitHub Actions or other CI logs','New package versions pulled into a build','Webhooks and audit-log streaming'],
+      ['Cloud audit logs','Which keys a build machine read','CloudTrail or Azure activity logs, minutes behind'],
+      ['DNS and proxy logs','First-ever outbound connections','Log streaming'],
+      ['GitHub audit log','New repositories and unusual token use','Audit-log streaming']],
+    logic:'Within one build run: a new package version, access to keys, and a connection to a server no build has used before.',
+    stop:'Contain fast: cancel the run, revoke that pipeline’s tokens and rotate its secrets, and block the domain at the proxy.',
+    sql:`-- One build run: new package version, then secret reads, then a first-seen domain
+SELECT b.run_id, b.package, b.version, e.domain
+FROM ci_dependency_changes AS b
+JOIN ci_secret_reads AS s
+  ON  s.run_id = b.run_id
+  AND s.ts BETWEEN b.ts AND b.ts + INTERVAL '10' MINUTE
+JOIN egress_first_seen AS e
+  ON  e.host = s.runner_host
+  AND e.ts BETWEEN s.ts AND s.ts + INTERVAL '2' MINUTE;`,
+    sources:[
+      {l:'Semgrep: attackers are still coming for security companies (April 2026)',u:'https://semgrep.dev/blog/2026/attackers-are-still-coming-for-security-companies-heres-where-we-stand'},
+      {l:'BleepingComputer: Bitwarden CLI npm package compromised (April 2026)',u:'https://www.bleepingcomputer.com/news/security/bitwarden-cli-npm-package-compromised-to-steal-developer-credentials/'},
+      {l:'SANS Internet Storm Center: TeamPCP weekly analysis, Mini Shai-Hulud (May 2026)',u:'https://isc.sans.edu/diary/TeamPCP+Weekly+Analysis+2026W18+20260427+through+20260503/32950/'}]
+  },
+  notes:[
+    'The attack arrives as a normal update, so lead with prevention: pin versions, wait before adopting brand-new releases, and use short-lived build credentials.',
+    'CI/CD data is the deck’s new-opportunity slide. IT already owns it, and the same feed serves platform engineering.',
+    'The self-spreading variant, Mini Shai-Hulud, reached official SAP packages in late April 2026.'
+  ]
+},
+{
+  id:'tricked-ai',tab:'Tricked AI',title:'The tricked AI assistant',
+  blurb:'Hidden instructions in an email turn an AI assistant against its owner.',
+  trend:'hidden instructions for AI, known as prompt injection',
+  fact:'In 2026, Google and Forcepoint reported hidden instructions being used against real AI systems, leading to data theft and stolen credentials.',
+  src:[{l:'TechRepublic, May 2026',u:'https://techrepublic.com/article/news-ai-agents-prompt-injection-data-security'}],
+  cant:'It can’t fix the AI model itself. Protection comes from routing every AI action through a [[policy gateway]] that checks first, and giving the AI as little access as possible.',
+  legit:{q:'And if the request is normal?',a:'It goes straight through. An internal email with ordinary data is checked and allowed in under 0.2 seconds.'},
+  beat1:2,decideAt:4,
+  build(mode,v){
+    if(v) return {ev:[
+      C(0,'An employee asks the assistant to send a project summary to a colleague','',5),
+      C(1,'The assistant prepares the email'),
+      OK(1.2,'Checked and allowed in under 0.2 seconds','An internal colleague and ordinary data: nothing to stop.',5)],
+      result:{tone:'calm',title:'No false alarm',text:'Normal work goes straight through.'}};
+    const base=[
+      A(0,'Sends an email with hidden instructions','Invisible text tells any AI that reads it to send the customer list to an outside website.',20),
+      C(30,'An employee asks the [[AI assistant]] to summarise their inbox','',25),
+      A(31,'The assistant tries to send the customer list outside','It’s following the hidden instructions in the email it just read.',70),
+      AL(31.1,'Alert: the AI wants to send customer data to a site it has never used','The engine links the request to the outside email the assistant just read.',85)];
+    if(mode==='alert') return {ev:[...base,
+      A(31.3,'The customer list goes out','Alerting doesn’t stop it, so the send goes ahead.',95),
+      W(31.5,'The data has already left','An alert can’t un-send data. The team investigates what was taken.')],
+      result:{tone:'bad',title:'Alert in a fraction of a second, but the data still left',text:'For AI assistants, the check has to happen before the action, not after.'}};
+    return {ev:[...base,
+      S(31.2,'Checked before sending: blocked','The request goes through the [[policy gateway]] first. Customer data going to an unknown site is refused in under 0.2 seconds.',25),
+      C(32,'The employee still gets their inbox summary','',10)],
+      result:{tone:'good',title:'Blocked before anything left',text:'Nothing left the company, and the employee still got their summary.'}};
+  },
+  tech:{
+    signals:[
+      ['AI agent policy gateway (Interact Gateway)','Every action the assistant wants to take','Events streamed; the decision service is called inline'],
+      ['LLM gateway','Model usage per assistant','Log streaming'],
+      ['Email and document sources','What outside content the assistant just read','Metadata events'],
+      ['Proxy or egress logs','Outbound destinations','Log streaming']],
+    logic:'The engine keeps live context for each assistant, such as “just read outside email”. The gateway asks the decision service before acting, and customer data going to an unknown site is refused.',
+    stop:'Check first, before the action: answered inline within a tight time budget (for example, under 200 milliseconds), with a fail-closed default for this kind of action.',
+    sql:`-- Live context the decision service reads at request time
+SELECT agent_id, window_end, COUNT(*) AS external_items_5m
+FROM TABLE(
+  HOP(TABLE agent_inputs, DESCRIPTOR(ts),
+      INTERVAL '10' SECOND, INTERVAL '5' MINUTE))
+WHERE source_trust = 'external'
+GROUP BY agent_id, window_start, window_end;
+
+-- Decision API (inline): deny when a tool call sends customer data
+-- to a domain that is not on the allow-list.`,
+    sources:[
+      {l:'TechRepublic: indirect prompt injection is now a real-world threat (May 2026)',u:'https://techrepublic.com/article/news-ai-agents-prompt-injection-data-security'},
+      {l:'Kaspersky: practical attacks on corporate AI agents (2026)',u:'https://www.kaspersky.com/blog/ai-agents-under-attack-2026-incidents/56169/'}]
+  },
+  notes:[
+    'Use this tab to explain the two ways to stop an attack: before the action (check first) and right after it (contain fast).',
+    'For AI, checking first is the real protection, because data can’t be un-sent.',
+    'Be candid: confirmed successful attacks are still rare, but Google saw malicious hidden instructions on the web rise 32% between November 2025 and February 2026.'
+  ]
+},
+{
+  id:'planned-maintenance',tab:'Planned maintenance',title:'Hiding in planned maintenance',
+  blurb:'An attacker hides a change inside an approved maintenance window.',
+  trend:'attacks disguised as approved changes',
+  fact:'Advice for defending against ARTEX includes alerting on admin role changes and recording how each account normally behaves, so anything unusual stands out.',
+  src:[{l:'SC Media, November 2026',u:'https://www.scworld.com/news/fbi-warns-ai-pentesting-tool-artex-fuels-rapid-cyberattacks'}],
+  cant:'It can’t judge intent from a ticket alone. It needs an exact match plus context. Access that expires by itself limits what a disguised change can do.',
+  legit:{q:'And if it’s the real planned change?',a:'No alarm. An exact match with nothing unusual around it is simply logged.'},
+  beat1:3,decideAt:5,
+  build(mode,v){
+    const ticket=C(0,'A change is approved for 2:00 to 2:30 a.m.','The ticket gives the engineer a.chen extra access to the payments system during tonight’s [[maintenance window]].',5);
+    if(v) return {ev:[ticket,
+      C(660,'a.chen makes the planned change at 2:11 a.m.'),
+      OK(661,'Exact match, nothing unusual: logged, no alert','Same person, system, access and time as the ticket.',5)],
+      result:{tone:'calm',title:'No false alarm',text:'The real change goes ahead without waking anyone up.'}};
+    const base=[ticket,
+      A(480,'Probes the payments app at machine speed','Hundreds of requests in seconds, looking for weak spots.',30),
+      Q(481,'Clue: a burst of unusual traffic','App monitoring shows 412 requests in 20 seconds from one address.',45),
+      A(660,'Makes the approved change with a.chen’s stolen login','Same person, same system, same access, inside the maintenance window.',60),
+      AL(661,'Alert: the change matches the ticket, but the traffic doesn’t fit','An exact match alone would be logged quietly. The burst of traffic makes it urgent.',90)];
+    if(mode==='alert') return {ev:[...base,
+      W(662,'Waiting for the system owner to roll it back','Meanwhile, the attacker holds access to payments.')],
+      result:{tone:'warn',title:'Alert one second after the change, but the access stayed live',text:'Spotting it was instant. Removing the access depended on someone answering at 2 a.m.'}};
+    return {ev:[...base,
+      S(662,'Change rolled back and the attacker blocked at the [[firewall]]','Safety limits cap how many changes can be undone per minute, and emergency accounts are never touched.',25),
+      B(720,'Probes again: blocked','The address is refused at the edge of the network.',10)],
+      result:{tone:'good',title:'Stopped two seconds after the change',text:'The access was rolled back and the attacker locked out. The system owner is told what happened.'}};
+  },
+  tech:{
+    signals:[
+      ['ServiceNow changes and CMDB','Approved changes: who, which access, which system, when','ServiceNow Source V2 connector'],
+      ['App monitoring (OpenTelemetry, such as Instana or Dynatrace)','Bursts of unusual traffic','OpenTelemetry Collector Kafka exporter'],
+      ['Cloud access logs','Access grants as they happen','Audit logs, which can be minutes behind'],
+      ['Web application firewall (WAF)','Blocks at the edge of the network','API']],
+    logic:'An approved ticket silences the alert only on an exact match (same person, system, access and time window) with nothing unusual around it.',
+    stop:'Contain fast: roll back the access grant and block the address at the WAF, within circuit-breaker limits that cap how much can change per minute.',
+    sql:`-- Suppress only on an exact match AND no correlated anomaly
+INSERT INTO verdicts
+SELECT g.principal, g.role, g.resource,
+  CASE WHEN c.change_id IS NOT NULL AND b.resource IS NULL
+       THEN 'LOG_ONLY' ELSE 'P1' END AS verdict
+FROM iam_role_grants AS g
+LEFT JOIN approved_changes FOR SYSTEM_TIME AS OF g.proc_time AS c
+  ON  c.principal = g.principal
+  AND c.resource  = g.resource
+  AND c.role      = g.role
+  AND g.ts BETWEEN c.window_start AND c.window_end
+LEFT JOIN trace_bursts AS b
+  ON  b.resource = g.resource
+  AND b.ts BETWEEN g.ts - INTERVAL '5' MINUTE AND g.ts;`,
+    sources:[
+      {l:'SC Media: FBI warns AI pentesting tool ARTEX fuels rapid cyberattacks (November 2026)',u:'https://www.scworld.com/news/fbi-warns-ai-pentesting-tool-artex-fuels-rapid-cyberattacks'},
+      {l:'“Defending at machine speed”, slide 11 (approved change or attack)'}]
+  },
+  notes:[
+    'Attackers piggyback on open maintenance windows. Exact matching plus context avoids both false alarms and blind spots.',
+    'ServiceNow change data streaming into Confluent is what makes the match possible.',
+    'Cloud access logs can lag by minutes; the engine reacts within seconds of each event arriving.'
+  ]
+}
+];
+
+/* Formatting */
+function fmt(t){
+  if(t<60) return (Number.isInteger(t)?t:t.toFixed(1))+' s';
+  const m=Math.floor(t/60), s=Math.round(t-m*60);
+  return s?m+' min '+s+' s':m+' min';
+}
+function fmtRun(v){
+  if(v<60) return v.toFixed(1)+' s';
+  const m=Math.floor(v/60), s=Math.floor(v-m*60);
+  return s?m+' min '+s+' s':m+' min';
+}
+function later(dt){const m=Math.round(dt/60);return m<=1?'1 minute later':m+' minutes later';}
+function srcHTML(list){
+  return list.map(x=>x.u?'<a href="'+x.u+'" target="_blank" rel="noopener">'+x.l+'</a>':x.l).join('; ');
+}
+
+/* Routing: each page has its own #name link. The contents on the left lists every page,
+   plus the sections of the page you're on. */
+const TABS=[{id:'start'}].concat(SCEN.map(s=>({id:s.id})),[{id:'architecture'},{id:'acronyms'}]);
+const app=$('#app'), tocList=$('#tocList'), tocToggle=$('#tocToggle'), tocBackdrop=$('#tocBackdrop');
+const SUBS={
+  start:[['sec-hero','The idea'],['sec-clues','Connect the clues'],['sec-attacks','Six attacks, two clicks each'],['sec-why','Why this matters now']],
+  scenario:[['sec-story','Play the attack'],['sec-arch','How IBM Confluent handles it'],['sec-tech','For technical audiences'],['sec-notes','Presenter notes']],
+  architecture:[['sec-diagram','The diagram'],['flow','The dataflow, step by step']],
+  acronyms:[['sec-acr-security','Security'],['sec-acr-devops','DevOps and software'],['sec-acr-it','IT and networking'],['sec-acr-other','Other'],['sec-names','Names you’ll see']]
+};
+function go(id){ if(location.hash==='#'+id) route(); else location.hash=id; }
+function renderToc(cur){
+  const sub=key=>'<ul class="toc-sub">'+SUBS[key].map(x=>'<li><button type="button" data-target="'+x[0]+'">'+x[1]+'</button></li>').join('')+'</ul>';
+  const page=(id,label,key,num)=>{
+    const on=cur===id;
+    return '<li class="toc-page'+(on?' current':'')+'"><a href="#'+id+'"'+(on?' aria-current="page"':'')+'>'+(num?'<span class="tn">'+num+'</span>':'')+'<span>'+label+'</span></a>'+(on?sub(key):'')+'</li>';
+  };
+  tocList.innerHTML=page('start','Start here','start')
+    +'<li class="toc-group">The six attacks</li>'
+    +SCEN.map((s,i)=>page(s.id,s.title,'scenario',i+1)).join('')
+    +page('architecture','Architecture','architecture')
+    +page('acronyms','Acronyms explained','acronyms');
+}
+function markToc(){
+  const btns=[...tocList.querySelectorAll('.toc-sub button')];
+  if(!btns.length) return;
+  const line=window.innerHeight*0.35;
+  let act=btns[0].dataset.target;
+  btns.forEach(b=>{const el=document.getElementById(b.dataset.target); if(el&&el.getBoundingClientRect().top<=line) act=b.dataset.target;});
+  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4) act=btns[btns.length-1].dataset.target;
+  btns.forEach(b=>{const on=b.dataset.target===act; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','location'); else b.removeAttribute('aria-current');});
+}
+let tocRAF=0;
+window.addEventListener('scroll',()=>{ if(!tocRAF) tocRAF=requestAnimationFrame(()=>{tocRAF=0;markToc();}); },{passive:true});
+const deskMQ=window.matchMedia('(min-width: 1100px)');
+function setInert(on){ ['.main-col','.topbar'].forEach(s=>{const el=$(s); if(el) el.inert=on;}); }
+function openToc(){
+  document.body.classList.add('toc-open'); tocBackdrop.hidden=false;
+  tocToggle.setAttribute('aria-expanded','true'); setInert(true);
+  const f=tocList.querySelector('[aria-current="page"]')||tocList.querySelector('a'); if(f) f.focus();
+}
+function closeToc(refocus){
+  if(!document.body.classList.contains('toc-open')) return;
+  document.body.classList.remove('toc-open'); tocBackdrop.hidden=true;
+  tocToggle.setAttribute('aria-expanded','false'); setInert(false);
+  if(refocus) tocToggle.focus();
+}
+tocToggle.addEventListener('click',openToc);
+$('#tocClose').addEventListener('click',()=>closeToc(true));
+tocBackdrop.addEventListener('click',()=>closeToc(true));
+deskMQ.addEventListener('change',()=>{ if(deskMQ.matches) closeToc(false); });
+tocList.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-target]');
+  if(b){
+    const el=document.getElementById(b.dataset.target);
+    if(el){ if(el.tagName==='DETAILS') el.open=true; closeToc(false); el.scrollIntoView({block:'start',behavior:smooth()}); }
+    return;
+  }
+  if(e.target.closest('a')) closeToc(false);
+});
+
+/* phase 0: not started; 1: the attack is shown; 2: the alarm is shown and the choice is open; 3: the choice is made */
+const st={s:null,phase:0,choice:null,busy:false,legit:false,prevT:null,lvl:0,runId:0,refocus:false};
+let seqTimer=null, clockRAF=null;
+
+function route(){
+  const raw=(location.hash||'').slice(1);
+  const id=TABS.some(t=>t.id===raw)?raw:'start';
+  clearTimeout(seqTimer); cancelAnimationFrame(clockRAF); clearTimeout(tileTimer); hideTip();
+  st.s=null; st.runId++;
+  if(id==='start') renderStart();
+  else if(id==='architecture') renderArch();
+  else if(id==='acronyms') renderAcr();
+  else renderScenario(SCEN.find(s=>s.id===id));
+  if(id!=='acronyms') glossify(app);
+  renderToc(id);
+  window.scrollTo(0,0);
+  markToc();
+}
+window.addEventListener('hashchange',route);
+
+/* Start view */
+const CLUES=[
+  ['Help desk','Sign-in reset for the CFO'],
+  ['Identity system','New phone added to the CFO’s account'],
+  ['Device management','Unknown laptop signs in as the CFO']];
+const ENGINE_MSG=[
+  'Waiting for clues.',
+  'One clue on its own looks routine.',
+  'Two clues about the same person, minutes apart. Worth watching.',
+  'Pattern found: likely account takeover. Each system saw only one piece, so none of them could raise the alarm alone.'];
+function renderStart(){
+  app.innerHTML=`
+  <section class="hero" id="sec-hero">
+    <h1>AI can now run a break-in by itself</h1>
+    <p class="lede">Every step it takes leaves a small clue in a different system. A real-time engine connects those clues in seconds, then alerts your team or stops the attack.</p>
+    <div class="tiles" id="tiles" aria-hidden="true"></div>
+    <p class="tiles-key">Each square is an event in your systems. The red trail is an attack moving through them, and the blue wall is the moment the real-time engine catches it and cuts it off. Click or tap the squares to replay.</p>
+  </section>
+  <section class="section" id="sec-clues">
+    <h2>Try it: connect the clues</h2>
+    <p class="intro">Three systems each noticed something small about the same person. ${VERB} each clue to stream it into the real-time engine and see what it makes of them.</p>
+    <div class="cx">
+      <div class="clues">${CLUES.map((c,i)=>'<button type="button" class="clue-card" data-i="'+i+'"><span class="cc-sys">'+c[0]+'</span><span class="cc-txt">'+c[1]+'</span><span class="cc-act">Send to the engine</span></button>').join('')}</div>
+      <div class="engine" id="engine">
+        <div class="eng-head"><span class="eng-name"><span class="eng-bell">${ICON.alert}</span>Real-time engine</span><span class="eng-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <ul class="eng-list" id="engList"></ul>
+        <p class="eng-status" id="engStatus" aria-live="polite">${ENGINE_MSG[0]}</p>
+        <div class="eng-acts" id="engActs" hidden><a class="btn btn-play" href="#fake-it-call">Watch the full attack</a><button type="button" class="btn" id="engReset">Try again</button></div>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="sec-attacks">
+    <h2>Six attacks, two clicks each</h2>
+    <p class="intro">Watch the attack, see the alarm, then make the call: alert a person, or stop it automatically. You’ll see both endings side by side.</p>
+    <p class="start-cta"><a class="btn btn-play" href="#${SCEN[0].id}">Start with scenario 1</a></p>
+    <ul class="picker">${SCEN.map(s=>'<li><a href="#'+s.id+'"><span class="p-title">'+s.title+'</span><span class="p-blurb">'+s.blurb+'</span><span class="p-go">Watch it</span></a></li>').join('')}</ul>
+    <p class="after-pick">Want the technical view? <a href="#architecture">See the architecture</a>, with the dataflow for each attack.</p>
+  </section>
+  <section class="section quiet" id="sec-why">
+    <h2>Why this matters now</h2>
+    <ul class="facts">
+      <li>Some AI-run intrusions went from first targeting to admin-level access in under three hours, often by signing in with stolen access rather than breaking in.<a class="src" href="https://www.ic3.gov/csa/2026/261113.pdf" target="_blank" rel="noopener">FBI flash alert, November 2026</a></li>
+      <li>On average, attackers now exploit a software flaw about a week before a fix exists.<a class="src" href="https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026" target="_blank" rel="noopener">Mandiant, M-Trends 2026</a></li>
+      <li>A record 2,830 organisations were named on ransomware leak sites in the third quarter of 2026.<a class="src" href="https://helpnetsecurity.com/2026/11/24/check-point-ransomware-attacks-q3-2026-report" target="_blank" rel="noopener">Check Point Research, November 2026</a></li>
+    </ul>
+  </section>`;
+  tiles(!reduceMQ.matches);
+  $('#tiles').addEventListener('click',()=>tiles(!reduceMQ.matches));
+  initConnect();
+}
+
+/* "Connect the clues": each click streams one clue into the engine */
+function initConnect(){
+  const eng=$('#engine'), list=$('#engList'), status=$('#engStatus'), acts=$('#engActs');
+  const dots=[...eng.querySelectorAll('.eng-dots i')];
+  let n=0;
+  app.querySelectorAll('.clue-card').forEach(card=>card.addEventListener('click',()=>{
+    if(card.disabled) return;
+    card.disabled=true; card.querySelector('.cc-act').textContent='Sent';
+    const txt=card.querySelector('.cc-txt').textContent;
+    fly(card,eng,txt,()=>{
+      if(!document.body.contains(eng)) return;
+      n++;
+      list.insertAdjacentHTML('beforeend','<li>'+txt+'</li>');
+      dots[n-1].classList.add('on');
+      status.textContent=ENGINE_MSG[n];
+      if(n===3){ eng.classList.add('found'); acts.hidden=false; }
+    });
+  }));
+  $('#engReset').addEventListener('click',()=>{
+    n=0; list.innerHTML=''; dots.forEach(d=>d.classList.remove('on'));
+    status.textContent=ENGINE_MSG[0]; eng.classList.remove('found'); acts.hidden=true;
+    app.querySelectorAll('.clue-card').forEach(c=>{c.disabled=false;c.querySelector('.cc-act').textContent='Send to the engine';});
+    app.querySelector('.clue-card').focus();
+  });
+}
+function fly(fromEl,toEl,label,done){
+  if(reduceMQ.matches||!fromEl.animate){done();return;}
+  const a=fromEl.getBoundingClientRect(), b=toEl.getBoundingClientRect();
+  const chip=document.createElement('div'); chip.className='fly'; chip.textContent=label; document.body.appendChild(chip);
+  const sx=a.left+a.width/2, sy=a.top+a.height/2, ex=b.left+b.width/2, ey=b.top+Math.min(b.height/2,90);
+  chip.style.left=sx+'px'; chip.style.top=sy+'px';
+  const anim=chip.animate([
+    {transform:'translate(-50%,-50%) scale(1)'},
+    {transform:'translate(calc(-50% + '+(ex-sx)+'px), calc(-50% + '+(ey-sy)+'px)) scale(.8)'}],
+    {duration:700,easing:'cubic-bezier(.45,.05,.2,1)'});
+  anim.onfinish=()=>{chip.remove();done();};
+}
+
+/* Hero animation: a red attack path cut off by a blue wall where the stream spots it */
+let tileTimer=null, lastTileW=0;
+function tiles(animate){
+  const el=$('#tiles'); if(!el) return;
+  clearTimeout(tileTimer);
+  const w=el.clientWidth||600; lastTileW=w;
+  const cols=Math.max(14,Math.min(40,Math.round(w/26))), rows=7;
+  el.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+  el.innerHTML='';
+  const cells=[];
+  for(let i=0;i<rows*cols;i++){const d=document.createElement('i');d.className='tile';el.appendChild(d);cells.push(d);}
+  let seed=11; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const walk=(r,c,untilCol,maxSteps,out)=>{
+    let n=0;
+    while(c<untilCol && n<maxSteps){
+      const x=rnd(); const seen=(rr,cc)=>out.some(p=>p[0]===rr&&p[1]===cc);
+      if(x<0.6||c===0) c++;
+      else if(x<0.8&&r>1&&!seen(r-1,c)) r--;
+      else if(r<rows-2&&!seen(r+1,c)) r++;
+      else c++;
+      out.push([r,c]); n++;
+    }
+    return [r,c];
+  };
+  const path=[[3,0]];
+  const cut=Math.round(cols*0.6);
+  const head=walk(3,0,cut,999,path);
+  const wall=[];
+  for(let dr=-2;dr<=2;dr++){const rr=head[0]+dr;if(rr>=0&&rr<rows&&head[1]+1<cols)wall.push([rr,head[1]+1]);}
+  const ghost=[];
+  if(head[1]+2<cols){ghost.push([head[0],head[1]+2]); walk(head[0],head[1]+2,cols-1,9,ghost);}
+  const at=p=>cells[p[0]*cols+p[1]];
+  const steps=[].concat(
+    path.map(p=>()=>at(p).classList.add('r')),
+    wall.map(p=>()=>at(p).classList.add('b')),
+    ghost.map(p=>()=>{const t=at(p); if(t) t.classList.add('g');}));
+  if(!animate){steps.forEach(f=>f());return;}
+  let i=0;
+  (function next(){ if(i>=steps.length) return; steps[i++](); tileTimer=setTimeout(next,i<=path.length?55:i<=path.length+wall.length?110:70); })();
+}
+let rz=null;
+window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const el=$('#tiles'); if(el&&Math.abs(el.clientWidth-lastTileW)>30) tiles(false);},200);});
+
+/* Scenario view */
+function renderScenario(s){
+  st.s=s;
+  const i=SCEN.indexOf(s), t=s.tech;
+  app.innerHTML=`
+  <article>
+    <h1 class="sc-title" id="sec-story">${s.title}</h1>
+    <p class="sc-story">${s.blurb}</p>
+    <div class="track">
+      <ol class="steps-bar" id="tracker" aria-label="Progress">
+        <li><span class="n">1</span>The attack</li>
+        <li><span class="n">2</span>The alarm</li>
+        <li><span class="n">3</span>Your call</li>
+      </ol>
+      <span class="pos">Scenario ${i+1} of ${SCEN.length}</span>
+    </div>
+    <p class="case" id="caseLine" hidden>The normal case, for comparison</p>
+    <div class="status">
+      <div class="clock"><span class="k">Time since it started</span><b id="clock">0 s</b></div>
+      <div class="meter-wrap">
+        <span class="k">Threat level: <span id="tl">none yet</span></span>
+        <div class="meter" id="meter" role="meter" aria-label="Threat level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="None yet"><i></i></div>
+      </div>
+    </div>
+    <div class="lanes" aria-hidden="true"><span class="la">The attacker</span><span></span><span class="ld">Your real-time defence</span></div>
+    <ol class="race" id="race" aria-live="polite"></ol>
+    <div class="action" id="action">
+      <button type="button" class="next lane-a" id="next" aria-describedby="nextHint">
+        <span class="next-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+        <span class="next-txt"><span class="next-label" id="nextLabel">Start the attack</span><span class="next-hint" id="nextHint"></span></span>
+      </button>
+      <div class="decide" id="decide" hidden>
+        <h2 id="decide-q">The alarm just went off. What should happen?</h2>
+        <p class="pick-hint">${VERB} one. You’ll see both endings afterwards.</p>
+        <div class="choices" role="group" aria-labelledby="decide-q">
+          <button type="button" class="choice c-alert" data-choice="alert">${LABEL.alert}</button>
+          <button type="button" class="choice c-stop" data-choice="stop">${LABEL.stop}</button>
+        </div>
+      </div>
+    </div>
+    <div class="result" id="result" hidden></div>
+    <div class="after">
+      <p><b>This really happens:</b> <span class="muted">${s.fact} (${srcHTML(s.src)})</span></p>
+      <p><b>What this can’t do:</b> <span class="muted">${T(s.cant)}</span></p>
+    </div>
+    ${archInHTML(s.id)}
+    <details class="tech" id="sec-tech">
+      <summary>For technical audiences: signals, logic and sources</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>Signal</th><th>What it shows</th><th>How it streams in</th></tr></thead>
+        <tbody>${t.signals.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('')}</tbody>
+      </table></div>
+      <h3>What the real-time engine looks for</h3><p>${t.logic}</p>
+      <h3>How it stops the attack</h3><p>${t.stop}</p>
+      <h3>Flink sketch (illustrative and untested)</h3><pre><code>${esc(t.sql)}</code></pre>
+      <h3>Sources</h3><ul class="notes">${t.sources.map(x=>'<li>'+srcHTML([x])+'</li>').join('')}</ul>
+    </details>
+    <details id="sec-notes">
+      <summary>Presenter notes</summary>
+      <ul class="notes">${s.notes.map(n=>'<li>'+n+'</li>').join('')}</ul>
+    </details>
+  </article>`;
+  $('#next').addEventListener('click',advance);
+  $('#race').addEventListener('click',e=>{ if(e.target.closest('.term,a,button')) return; advance(); });
+  $('#decide').addEventListener('click',e=>{const b=e.target.closest('.choice'); if(b) choose(b.dataset.choice);});
+  resetRun();
+}
+function setThreat(v,instant){
+  const m=$('#meter'); if(!m) return;
+  const n=v<=0?0:v<35?1:v<70?2:3;
+  const word=['none yet','low','medium','high'][n];
+  m.firstElementChild.style.width=v+'%';
+  m.firstElementChild.style.background=n===3?'var(--attack)':n===2?'var(--wait)':'var(--safe)';
+  m.setAttribute('aria-valuenow',String(v)); m.setAttribute('aria-valuetext',word);
+  $('#tl').textContent=word;
+  if(!instant&&n===3&&st.lvl<3){ m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); }
+  st.lvl=n;
+}
+function animateClock(from,to){
+  cancelAnimationFrame(clockRAF);
+  const el=$('#clock'); if(!el) return;
+  if(reduceMQ.matches||to<=from){ el.textContent=fmt(to); return; }
+  const dur=to-from>=60?900:450, t0=performance.now();
+  const tickF=now=>{
+    const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=p<1?fmtRun(from+(to-from)*e):fmt(to);
+    if(p<1) clockRAF=requestAnimationFrame(tickF);
+  };
+  clockRAF=requestAnimationFrame(tickF);
+}
+function setTracker(){
+  const cur=st.phase+1;
+  document.querySelectorAll('#tracker li').forEach((li,i)=>{
+    const n=i+1;
+    li.classList.toggle('done',n<cur);
+    li.classList.toggle('on',n===cur);
+    if(n===cur) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current');
+  });
+}
+function resetRun(){
+  clearTimeout(seqTimer); cancelAnimationFrame(clockRAF);
+  st.runId++; st.phase=0; st.choice=null; st.busy=false; st.legit=false; st.prevT=null; st.lvl=0;
+  $('#race').innerHTML='';
+  $('#clock').textContent='0 s';
+  setThreat(0,true);
+  const r=$('#result'); r.hidden=true; r.innerHTML='';
+  $('#decide').hidden=true;
+  $('#tracker').hidden=false; $('#caseLine').hidden=true;
+  archSync(null);
+  updateAction();
+}
+function rowHTML(e){
+  const time='<div class="cell-t"><i class="dot d-'+e.kind+'"></i><span>'+fmt(e.t)+'</span></div>';
+  const inner='<div class="ev-h">'+ICON[e.kind]+'<span><span class="sr">'+KIND[e.kind]+': </span>'+T(e.title)+'</span></div>'+(e.text?'<p>'+T(e.text)+'</p>':'');
+  if(e.lane==='c') return '<li class="row ctx">'+time+'<div class="cell-c"><div class="ev k-context">'+inner+'</div></div></li>';
+  const body='<div class="ev k-'+e.kind+'"><span class="lane-tag">'+(e.lane==='a'?'Attacker':'Your defence')+'</span>'+inner+'</div>';
+  return '<li class="row"><div class="cell-a">'+(e.lane==='a'?body:'')+'</div>'+time+'<div class="cell-d">'+(e.lane==='d'?body:'')+'</div></li>';
+}
+function gapHTML(dt){return '<li class="row gap" aria-hidden="true"><div class="cell-a"></div><div class="cell-t"><span>'+later(dt)+'</span></div><div class="cell-d"></div></li>';}
+function reveal(e){
+  const race=$('#race');
+  if(st.prevT!==null&&e.t-st.prevT>=60) race.insertAdjacentHTML('beforeend',gapHTML(e.t-st.prevT));
+  const from=st.prevT===null?0:st.prevT;
+  st.prevT=e.t;
+  race.insertAdjacentHTML('beforeend',rowHTML(e));
+  animateClock(from,e.t);
+  if(typeof e.threat==='number') setThreat(e.threat,false);
+  const last=race.lastElementChild;
+  requestAnimationFrame(()=>last.scrollIntoView({block:'nearest',behavior:smooth()}));
+}
+/* Plays a group of steps one after another, then calls done */
+function playSeq(list,gap,done){
+  const id=st.runId; let i=0;
+  st.busy=true;
+  const stepF=()=>{
+    if(st.runId!==id) return;
+    if(i>=list.length){ st.busy=false; if(done) done(); return; }
+    reveal(list[i++]);
+    seqTimer=setTimeout(stepF,reduceMQ.matches?0:gap);
+  };
+  stepF();
+}
+function updateAction(){
+  const btn=$('#next'), race=$('#race');
+  const showBtn=!st.legit&&!st.busy&&st.phase<2;
+  btn.hidden=!showBtn;
+  race.classList.toggle('clickable',showBtn);
+  if(showBtn){
+    btn.className='next '+(st.phase===0?'lane-a':'lane-d');
+    $('#nextLabel').textContent=st.phase===0?'Start the attack':'Show the alarm';
+    $('#nextHint').textContent=st.phase===0
+      ?VERB+' to play it one step at a time. When the alarm goes off, you decide what happens.'
+      :VERB+' to see what the real-time engine spots.';
+  }
+  $('#decide').hidden=!(st.phase===2&&!st.choice&&!st.busy);
+  if(!st.legit) setTracker();
+}
+function advance(){
+  if(!st.s||st.busy||st.legit||st.phase>=2) return;
+  const btn=$('#next');
+  st.refocus=document.activeElement===btn;
+  const base=st.s.build('alert').ev;
+  const from=st.phase===0?0:st.s.beat1, to=st.phase===0?st.s.beat1:st.s.decideAt;
+  const group=base.slice(from,to);
+  st.busy=true; updateAction();
+  playSeq(group,550,()=>{
+    st.phase++;
+    updateAction();
+    const wrap=$('#action');
+    requestAnimationFrame(()=>wrap.scrollIntoView({block:'nearest',behavior:smooth()}));
+    if(st.refocus){ const target=st.phase===2?$('#decide .choice'):$('#next'); if(target) target.focus({preventScroll:true}); }
+  });
+}
+function choose(mode){
+  if(st.busy||st.phase!==2||st.choice) return;
+  st.refocus=!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#decide'));
+  st.choice=mode; st.phase=3;
+  $('#decide').hidden=true;
+  setTracker();
+  archSync(mode);
+  $('#race').insertAdjacentHTML('beforeend','<li class="row pick"><span class="pick-pill p-'+mode+'">You chose: '+LABEL[mode]+'</span></li>');
+  const rest=st.s.build(mode).ev.slice(st.s.decideAt);
+  playSeq(rest,850,()=>{ seqTimer=setTimeout(showResult,reduceMQ.matches?0:400); });
+}
+function nextTarget(){
+  const i=SCEN.indexOf(st.s);
+  return i<SCEN.length-1?{id:SCEN[i+1].id,label:'Next scenario'}:{id:'architecture',label:'See the architecture'};
+}
+function showResult(){
+  const s=st.s, other=st.choice==='alert'?'stop':'alert';
+  const mine=s.build(st.choice).result, theirs=s.build(other).result;
+  const nx=nextTarget();
+  const el=$('#result');
+  el.innerHTML='<div class="cmp">'
+    +'<div class="opt chosen '+mine.tone+'"><span class="opt-tag">Your choice: '+LABEL[st.choice]+'</span><div class="res-h">'+RICON[mine.tone]+'<h2>'+mine.title+'</h2></div><p>'+T(mine.text)+'</p></div>'
+    +'<div class="opt other '+theirs.tone+'"><span class="opt-tag">The other choice: '+LABEL[other]+'</span><h3>'+theirs.title+'</h3><p>'+T(theirs.text)+'</p></div>'
+    +'</div>'
+    +(s.legit?'<p class="legit"><b>'+s.legit.q+'</b> '+s.legit.a+'<button type="button" class="linkish" id="showLegit">Show me</button></p>':'')
+    +'<div class="acts"><button type="button" class="btn btn-play" id="goNext">'+nx.label+'</button><button type="button" class="btn" id="replay">Replay</button></div>';
+  el.hidden=false;
+  wireResult(nx);
+}
+function wireResult(nx){
+  $('#goNext').addEventListener('click',()=>go(nx.id));
+  $('#replay').addEventListener('click',()=>{resetRun(); $('#next').focus({preventScroll:true}); $('#tracker').scrollIntoView({block:'nearest',behavior:smooth()});});
+  const sl=$('#showLegit'); if(sl) sl.addEventListener('click',runLegit);
+  const el=$('#result');
+  requestAnimationFrame(()=>el.scrollIntoView({block:'nearest',behavior:smooth()}));
+  if(st.refocus) $('#goNext').focus({preventScroll:true});
+}
+/* The harmless look-alike plays by itself, so viewers can see there's no false alarm */
+function runLegit(){
+  const s=st.s;
+  resetRun();
+  st.legit=true;
+  $('#tracker').hidden=true; $('#caseLine').hidden=false; $('#next').hidden=true;
+  $('#race').classList.remove('clickable');
+  $('#caseLine').scrollIntoView({block:'nearest',behavior:smooth()});
+  const run=s.build('stop',true);
+  playSeq(run.ev,650,()=>{ seqTimer=setTimeout(()=>{
+    const nx=nextTarget(), r=run.result, el=$('#result');
+    el.innerHTML='<div class="cmp"><div class="opt chosen '+r.tone+'"><span class="opt-tag">'+s.legit.q+'</span><div class="res-h">'+RICON[r.tone]+'<h2>'+r.title+'</h2></div><p>'+T(r.text)+'</p></div></div>'
+      +'<div class="acts"><button type="button" class="btn btn-play" id="goNext">'+nx.label+'</button><button type="button" class="btn" id="replay">Back to the attack</button></div>';
+    el.hidden=false;
+    wireResult(nx);
+  },reduceMQ.matches?0:400); });
+}
+
+
+/* Architecture view, based on the deck's "One backbone for both stages" slide */
+const ARCH={
+  src:[
+    ['identity','Identity','Sign-ins, MFA and device changes (Entra ID, Okta)'],
+    ['cloud','Cloud control plane','Role grants and secret reads, from cloud audit logs'],
+    ['network','Endpoint and network','Managed devices, DNS and proxy logs'],
+    ['apps','Apps, APIs and SaaS','OpenTelemetry traces, Salesforce, SharePoint, Box'],
+    ['ai','AI and LLM gateways','What AI agents read and want to do']],
+  missed:[
+    ['code','GitHub and CI/CD','Leaked secrets, new packages, workflow changes'],
+    ['itsm','ServiceNow','Tickets, approved changes, owners in the CMDB']],
+  s1:[
+    ['siem','SIEM and SOAR','Splunk, Microsoft Sentinel or QRadar'],
+    ['snow','ServiceNow','A case with the owner from the CMDB'],
+    ['lake','Evidence and history','Tableflow to Iceberg, plus a tamper-proof copy']],
+  check:[
+    ['aigw','AI agent policy gateway','Interact Gateway, answered in under 200 ms'],
+    ['gw','API gateways, PAM and secrets brokers','Sensitive requests wait for the answer']],
+  contain:[
+    ['idp','Identity','Revoke sessions, remove secrets, step up'],
+    ['cloudact','Cloud','Roll back role grants'],
+    ['saasact','SaaS apps','Disable OAuth apps'],
+    ['ci','Build pipelines','Cancel runs, revoke tokens'],
+    ['edge','WAF and proxy','Block addresses and domains']]
+};
+const REC=['Record','The decision goes back into the stream with its inputs and reason, so the SIEM, the ServiceNow case and the audit trail all match.',''];
+const FLOWS={
+  all:{src:null,act:null,
+    topics:['identity.signins','cloud.role-grants','apps.otel-traces','ai.agent-actions','cicd.events','servicenow.changes'],
+    pattern:'Each attack in this demo is one Flink pattern running over these topics.',
+    steps:[
+      ['Collect','Connectors, webhooks and OpenTelemetry bring events from every system into topics per domain, in one format, with secrets and personal data redacted.',''],
+      ['Detect','Flink runs the detections as events arrive and keeps a live risk score for every person, credential, session and system.',''],
+      ['Raise the alarm','Stage 1: alerts go to the SIEM and SOAR, cases go to ServiceNow with the owner, and Tableflow lands the stream in Iceberg for investigations.','s1'],
+      ['Act','Stage 2: the decision service checks sensitive actions first where a system can ask, and contains them within seconds where it can’t.','s2'],
+      ['Record','Every decision goes back into the stream with its inputs and reason, for evidence, audit and replay.','']]},
+  'password-in-code':{src:['code','identity','cloud'],act:['siem','snow','idp'],
+    topics:['github.secret-alerts','identity.signins','cloud.vault-reads'],
+    pattern:'This attack: the leak, then the first use, then vault reads, for the same identity within 15 minutes.',
+    steps:[
+      ['Collect','GitHub sends the secret-scanning alert by webhook, within seconds. Entra ID sign-ins and Key Vault reads follow through log export, often 5 to 15 minutes later.',''],
+      ['Detect','Flink raises a top-priority detection on the leak itself, then joins later sign-ins and vault reads for the same identity.',''],
+      ['Raise the alarm','Stage 1: the alert goes to the SIEM, and ServiceNow opens a case with the app’s owner from the CMDB.','s1'],
+      ['Act','Stage 2: the decision service removes the secret through Entra ID. A machine identity can’t answer an MFA prompt, so cutting off the credential is the fix.','s2'],
+      REC]},
+  'fake-it-call':{src:['itsm','identity','network','apps'],act:['siem','snow','idp'],
+    topics:['servicenow.tickets','identity.mfa-changes','identity.signins','endpoint.devices','saas.file-downloads'],
+    pattern:'This attack: a reset, then a new MFA device, then a sign-in from an unmanaged laptop, for the same person within 15 minutes.',
+    steps:[
+      ['Collect','ServiceNow sends the reset ticket, Entra ID or Okta sends the new MFA device and the sign-in, and device management reports that the laptop isn’t managed.',''],
+      ['Detect','Flink joins the three for the same person within 15 minutes and raises the risk score. Bulk downloads in the same session raise it further.',''],
+      ['Raise the alarm','Stage 1: a top-priority alert goes to the SIEM, and a ServiceNow case goes to the security team.','s1'],
+      ['Act','Stage 2: the decision service revokes the session and asks for a security key before anything else.','s2'],
+      REC]},
+  'app-permission':{src:['apps','itsm'],act:['siem','snow','saasact'],
+    topics:['saas.app-grants','saas.api-usage','servicenow.cmdb'],
+    pattern:'This attack: a new app that isn’t on the approved list, plus a surge of records pulled by that app within 10 minutes.',
+    steps:[
+      ['Collect','Salesforce Event Monitoring streams new app permissions and API usage, and ServiceNow supplies the owner of the Salesforce org from the CMDB.',''],
+      ['Detect','Flink checks each new app against the approved list and counts the records it pulls, minute by minute.',''],
+      ['Raise the alarm','Stage 1: an alert goes to the SIEM, and a case goes to the Salesforce owner.','s1'],
+      ['Act','Stage 2: the decision service disables the app and revokes its access token.','s2'],
+      REC]},
+  'poisoned-update':{src:['code','cloud','network'],act:['siem','snow','ci','edge'],
+    topics:['cicd.dependency-changes','cloud.secret-reads','network.new-domains'],
+    pattern:'This attack: in one build run, a new package version, key access and a server no build has used before.',
+    steps:[
+      ['Collect','CI logs report new package versions, cloud audit logs show which keys the build read, and DNS and proxy logs show first-ever connections.',''],
+      ['Detect','Flink joins the three by build run and machine, within minutes.',''],
+      ['Raise the alarm','Stage 1: an alert goes to the SIEM, and a case goes to the platform team.','s1'],
+      ['Act','Stage 2: the decision service cancels the run, revokes that pipeline’s tokens and blocks the domain at the proxy.','s2'],
+      REC]},
+  'tricked-ai':{src:['ai','network'],act:['siem','aigw'],
+    topics:['ai.agent-inputs','ai.agent-actions','network.new-domains'],
+    pattern:'This attack: live context for each assistant, such as “just read outside email”, ready for the gateway to check against.',
+    steps:[
+      ['Collect','The AI agent policy gateway streams what each assistant reads and every action it wants to take.',''],
+      ['Keep context','Flink keeps live context for each assistant, updated within seconds of each event.',''],
+      ['Check first','Stage 2: before the assistant acts, the gateway asks the decision service, which answers in under 200 milliseconds and refuses customer data going to an unknown site.','s2'],
+      ['Raise the alarm','Stage 1: the security team gets the alert, with the email that caused it.','s1'],
+      REC]},
+  'planned-maintenance':{src:['itsm','apps','cloud'],act:['siem','snow','cloudact','edge'],
+    topics:['servicenow.changes','apps.otel-traces','cloud.role-grants'],
+    pattern:'This attack: an approved change is ignored only on an exact match, with no unusual traffic around it.',
+    steps:[
+      ['Collect','ServiceNow streams approved changes and CMDB owners. App traces arrive through OpenTelemetry, and role grants through cloud audit logs, which can be minutes behind.',''],
+      ['Detect','Flink matches each role grant to its ticket exactly and looks for unusual traffic around it.',''],
+      ['Raise the alarm','Stage 1: a top-priority alert goes to the CMDB owner and the SIEM.','s1'],
+      ['Act','Stage 2: the decision service rolls back the grant and blocks the address at the WAF, within circuit-breaker limits.','s2'],
+      REC]}
+};
+let archPreset=null;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function archInHTML(id){
+  const f=FLOWS[id];
+  const pick=(list,keys)=>list.filter(x=>keys.includes(x[0]));
+  const missedKeys=ARCH.missed.map(x=>x[0]);
+  const src=pick(ARCH.src.concat(ARCH.missed),f.src);
+  const s1=pick(ARCH.s1,f.act), chk=pick(ARCH.check,f.act), con=pick(ARCH.contain,f.act);
+  const srcItem=x=>{const m=missedKeys.includes(x[0]);return '<li class="item'+(m?' missed-item':'')+'"><b>'+x[1]+'</b><span>'+x[2]+'</span>'+(m?'<span class="tag-missed">Often missed by security tools</span>':'')+'</li>';};
+  const s2=(chk.length||con.length)
+    ?'<div class="blk s2"><h4>Stage 2: '+(chk.length?'check first':'contain fast')+'</h4><ul class="items">'+chk.concat(con).map(x=>itemHTML(x,true)).join('')+'</ul><p class="skip-note" hidden>Not used in your run, because you chose “'+LABEL.alert+'”.</p></div>'
+    :'';
+  return `<section class="arch-in" id="sec-arch" aria-labelledby="arch-in-h">
+    <h2 id="arch-in-h">How IBM Confluent handles this attack</h2>
+    <p class="zsub">The dataflow behind the story above. Topic names are illustrative. Hover or tap a dotted word for its meaning, or <a href="#acronyms">see all acronyms explained</a>.</p>
+    <div class="arch compact">
+      <section class="zone"><h3 class="zh">Signals</h3><ul class="items">${src.map(srcItem).join('')}</ul></section>
+      <div class="pipe" aria-hidden="true"><i></i><i></i><i></i></div>
+      <section class="zone z-cf"><h3 class="zh">IBM Confluent</h3>
+        <div class="blk"><h4>Topics</h4><ul class="topics">${f.topics.map(t=>'<li>'+t+'</li>').join('')}</ul></div>
+        <div class="vpipe" aria-hidden="true"><i></i><i></i></div>
+        <div class="blk"><h4>Flink looks for</h4><p class="fl">${cap(f.pattern.replace(/^This attack: /,''))}</p></div>
+      </section>
+      <div class="pipe" aria-hidden="true"><i></i><i></i><i></i></div>
+      <section class="zone"><h3 class="zh">Act</h3>
+        <div class="blk s1"><h4>Stage 1: raise the alarm</h4><ul class="items">${s1.map(x=>itemHTML(x)).join('')}</ul></div>
+        ${s2}
+      </section>
+    </div>
+    <ol class="fsteps">${f.steps.map((x,i)=>'<li class="'+(x[2]?'st'+x[2].slice(1):'')+'"><span class="fn">'+(i+1)+'</span><div><b>'+x[0]+'</b><p>'+x[1]+'</p></div></li>').join('')}</ol>
+    <p class="overview">Want the big picture? <a href="#architecture">See all six attacks on one diagram</a>.</p>
+  </section>`;
+}
+function archSync(mode){
+  const s1=app.querySelector('.arch-in .s1'), s2=app.querySelector('.arch-in .s2');
+  if(!s1) return;
+  s1.classList.toggle('used',!!mode);
+  if(s2){
+    s2.classList.toggle('used',mode==='stop');
+    s2.classList.toggle('skipped',mode==='alert');
+    s2.querySelector('.skip-note').hidden=mode!=='alert';
+  }
+}
+
+const itemHTML=(x,p)=>'<li class="item'+(p?' p':'')+'" data-k="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></li>';
+function renderArch(){
+  const ids=['all'].concat(SCEN.map(s=>s.id));
+  app.innerHTML=`
+  <article>
+    <h1 class="sc-title" id="sec-diagram">One backbone for both stages</h1>
+    <p class="sc-story">Every system streams its events into IBM Confluent. Flink connects them as they arrive, then raises the alarm for your team, or hands the call to a decision service that acts.</p>
+    <div class="arch-pick" role="group" aria-label="Show the dataflow for">
+      <span class="k">Show the dataflow for</span>
+      ${ids.map(id=>'<button type="button" class="chip" data-f="'+id+'" aria-pressed="false">'+(id==='all'?'All six attacks':SCEN.find(s=>s.id===id).tab)+'</button>').join('')}
+    </div>
+    <div class="arch">
+      <section class="zone" aria-labelledby="z1">
+        <h2 id="z1">Signals</h2><p class="zsub">Where the clues come from</p>
+        <ul class="items">${ARCH.src.map(x=>itemHTML(x)).join('')}</ul>
+        <div class="missed"><span class="k">Often missed: what IT and DevOps already own</span><ul class="items">${ARCH.missed.map(x=>itemHTML(x)).join('')}</ul></div>
+      </section>
+      <div class="pipe" aria-hidden="true"><i></i><i></i><i></i></div>
+      <section class="zone z-cf" aria-labelledby="z2">
+        <h2 id="z2">IBM Confluent</h2><p class="zsub">Stream, connect and score, in seconds</p>
+        <div class="blk">
+          <h3>Connect and stream</h3>
+          <p>Connectors, webhooks and OpenTelemetry bring each source in. Events are mapped to one security format (OCSF), and secrets and personal data are redacted on the way in.</p>
+          <span class="k">Topics per domain, with tiered storage and replay</span>
+          <ul class="topics" id="topics" aria-label="Topics"></ul>
+        </div>
+        <div class="vpipe" aria-hidden="true"><i></i><i></i></div>
+        <div class="blk">
+          <h3>Detect and score with Flink</h3>
+          <p>Detections run as events arrive, and a live risk score is kept for every person, credential, session and system.</p>
+          <p class="pattern" id="pattern"></p>
+        </div>
+        <p class="gov">Stream Governance controls who can read the security streams, with audit logs and lineage. Schema Registry keeps every source joinable.</p>
+      </section>
+      <div class="pipe" aria-hidden="true"><i></i><i></i><i></i></div>
+      <section class="zone" aria-labelledby="z3">
+        <h2 id="z3">Act</h2><p class="zsub">Two stages on the same backbone</p>
+        <div class="blk s1"><h3>Stage 1: raise the alarm</h3><ul class="items">${ARCH.s1.map(x=>itemHTML(x)).join('')}</ul></div>
+        <div class="blk s2">
+          <h3>Stage 2: decide and act</h3>
+          <p>A decision service answers one question, “should this proceed?”, using the live risk score.</p>
+          <span class="k">Check first, where a system can ask</span>
+          <ul class="items">${ARCH.check.map(x=>itemHTML(x,true)).join('')}</ul>
+          <span class="k">Contain fast, where it can’t</span>
+          <ul class="items">${ARCH.contain.map(x=>itemHTML(x,true)).join('')}</ul>
+          <p class="guard">Guardrails: fail-safe defaults, circuit breakers, and emergency accounts never touched.</p>
+        </div>
+      </section>
+    </div>
+    <div class="loop">${ICON.loop}<p>Every decision goes back into the stream as an event, with its inputs and reason. That gives the SIEM and ServiceNow the evidence, auditors the lineage, and lets new rules be replayed over history before they go live.</p></div>
+    <section class="flow" id="flow" aria-live="polite"></section>
+    <div class="after"><p><b>What this shows:</b> <span class="muted">The architecture from “Defending at machine speed”, simplified for a first conversation. Topic names are illustrative.</span></p></div>
+  </article>`;
+  app.querySelector('.arch-pick').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(b) applyFlow(b.dataset.f,true);});
+  applyFlow(archPreset&&FLOWS[archPreset]?archPreset:'all',false);
+  archPreset=null;
+}
+function applyFlow(id,animate){
+  const f=FLOWS[id];
+  app.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.f===id)));
+  const on=f.src?f.src.concat(f.act):null;
+  app.querySelectorAll('.item').forEach(it=>{
+    const hit=on?on.includes(it.dataset.k):false;
+    it.classList.remove('hl');
+    if(animate&&hit) void it.offsetWidth;
+    it.classList.toggle('hl',hit);
+    it.classList.toggle('dim',!!on&&!hit);
+  });
+  const tl=$('#topics');
+  tl.innerHTML=f.topics.map(t=>'<li>'+t+'</li>').join('');
+  [...tl.children].forEach((li,i)=>{li.style.animationDelay=(i*70)+'ms';});
+  $('#pattern').textContent=f.pattern;
+  const sc=SCEN.find(s=>s.id===id);
+  const fl=$('#flow');
+  fl.innerHTML='<h2>'+(sc?'Dataflow: '+sc.title.charAt(0).toLowerCase()+sc.title.slice(1):'The dataflow, step by step')+'</h2>'
+    +'<ol class="fsteps">'+f.steps.map((s,i)=>'<li class="'+(s[2]?'st'+s[2].slice(1):'')+'"><span class="fn">'+(i+1)+'</span><div><b>'+s[0]+'</b><p>'+s[1]+'</p></div></li>').join('')+'</ol>'
+    +(sc?'<a class="btn" href="#'+sc.id+'">Watch this attack</a>':'');
+  [...fl.querySelectorAll('.fsteps li')].forEach((li,i)=>{li.style.animationDelay=(i*90)+'ms';});
+  if(animate) glossify(fl);
+}
+
+/* Acronyms in plain English. The first mention on each page also explains itself on hover or tap. */
+const ACR_GROUPS=[
+  {id:'sec-acr-security',title:'Security',desc:'How security teams spot, investigate and block attacks, and control who gets in.',items:[
+    ['SIEM','Security information and event management','The security team’s central system for logs and alerts, where analysts search and investigate. Examples: Splunk, Microsoft Sentinel and QRadar.'],
+    ['SOAR','Security orchestration, automation and response','Playbooks that carry out a security team’s routine responses automatically, such as opening a case or blocking an address.'],
+    ['MFA','Multi-factor authentication','A second check when you sign in, such as a code on your phone or a security key.'],
+    ['OAuth','Open Authorization','The standard behind an app’s “Allow” button. It gives the app ongoing access to your data without your password.'],
+    ['PAM','Privileged access management','A vault and gatekeeper for the most powerful accounts and passwords. Every use is checked and recorded.'],
+    ['WAF','Web application firewall','A filter in front of websites and apps that blocks harmful traffic before it reaches them.'],
+    ['OCSF','Open Cybersecurity Schema Framework','A shared format for security events, so data from different tools lines up and can be compared.']]},
+  {id:'sec-acr-devops',title:'DevOps and software',desc:'How software is built, shipped and connected.',items:[
+    ['DevOps','Development and operations','The teams and practices that build software and keep it running, usually with a lot of automation.'],
+    ['CI/CD','Continuous integration and continuous delivery','The automated pipeline that builds, tests and ships a company’s software.'],
+    ['API','Application programming interface','The way one piece of software asks another for data, or asks it to do something.'],
+    ['CLI','Command-line interface','A tool you use by typing commands instead of clicking, popular with developers.'],
+    ['HTTP','Hypertext Transfer Protocol','The basic language of the web. An HTTP connector pulls data from any system that offers a web API.']]},
+  {id:'sec-acr-it',title:'IT and networking',desc:'How IT keeps track of its systems, and how the internet finds them.',items:[
+    ['CMDB','Configuration management database','IT’s inventory of every system: what it does, how important it is and who owns it. Often kept in ServiceNow.'],
+    ['SaaS','Software as a service','Apps you use over the internet instead of installing them, such as Salesforce, SharePoint or Box.'],
+    ['DNS','Domain Name System','The internet’s address book. It turns names like example.com into the addresses computers connect to.']]},
+  {id:'sec-acr-other',title:'Other',desc:'Two more that come up in the demo.',items:[
+    ['LLM','Large language model','The kind of AI model behind chat assistants and AI agents.'],
+    ['ms','Milliseconds','Thousandths of a second. 200 ms is one fifth of a second.']]}
+];
+const ACRS=ACR_GROUPS.reduce((all,g)=>all.concat(g.items),[]);
+const NAME_GROUPS=[
+  {title:'The IBM Confluent platform',items:[
+    ['Apache Kafka','Moves events between systems as they happen, and keeps them so they can be replayed. IBM Confluent runs it for you.'],
+    ['Apache Flink','Works on those events as they arrive: it joins, counts and compares them to spot attack patterns.'],
+    ['Topic','A named stream of related events in Kafka, such as identity.signins.'],
+    ['Connector','A ready-made bridge that brings data from a system into Kafka, or sends results out to another system.'],
+    ['Schema Registry','Keeps a record of each event’s format, so every system reads the data the same way.'],
+    ['Tableflow and Iceberg','Tableflow turns Kafka topics into tables in Apache Iceberg, an open format that analytics tools can query for investigations.']]},
+  {title:'Stage 2 pieces',items:[
+    ['Decision service','The Stage 2 part: it answers “should this proceed?” using the live risk score, and acts within safety limits.'],
+    ['Interact Gateway','A policy gateway for AI agents. Each action an agent wants to take is checked before it happens.']]},
+  {title:'Other tools and standards',items:[
+    ['Entra ID and Okta','The identity systems most companies use for sign-ins: Entra ID from Microsoft, and Okta.'],
+    ['ServiceNow','Where IT logs tickets, approves changes and keeps the CMDB.'],
+    ['OpenTelemetry','An open standard that apps use to report what they’re doing, such as each request they handle.']]}
+];
+function renderAcr(){
+  const rows=items=>items.map(a=>'<div class="acr-row"><dt>'+a[0]+'</dt><dd>'+(a[2]?'<b class="acr-full">'+a[1]+'</b><span>'+a[2]+'</span>':'<span>'+a[1]+'</span>')+'</dd></div>').join('');
+  app.innerHTML=`
+  <article class="acr-page">
+    <h1 class="sc-title" id="sec-acr">Acronyms explained</h1>
+    <p class="sc-story">Security has a lot of shorthand. Here’s what each acronym in this demo means, in everyday words, starting with the security ones.</p>
+    <p class="acr-tip">Elsewhere in the demo, dotted words explain themselves: hover over one, or tap it on a phone.</p>
+    ${ACR_GROUPS.map(g=>'<section class="acr-group" aria-labelledby="'+g.id+'"><h2 class="acr-h2" id="'+g.id+'">'+g.title+'</h2><p class="acr-desc">'+g.desc+'</p><dl class="acr">'+rows(g.items)+'</dl></section>').join('')}
+    <section class="acr-group" aria-labelledby="sec-names">
+      <h2 class="acr-h2" id="sec-names">Names you’ll see</h2>
+      <p class="acr-desc">Products and building blocks that aren’t acronyms but come up often.</p>
+      ${NAME_GROUPS.map(g=>'<h3 class="acr-h3">'+g.title+'</h3><dl class="acr names">'+rows(g.items)+'</dl>').join('')}
+    </section>
+  </article>`;
+}
+const ACR_DEF={};
+ACRS.forEach(a=>{ if(a[0]!=='ms') ACR_DEF[a[0]]=a[0]+': '+a[1]+'. '+a[2]; });
+const ACR_RE=new RegExp('(^|[^A-Za-z0-9/])('+Object.keys(ACR_DEF).map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')(?![A-Za-z0-9/])','g');
+const GLOSS_SKIP='pre,code,button,a,summary,h1,h2,h3,h4,.term,.topics,.tn';
+/* Wraps the first mention of each acronym inside root, so it explains itself */
+function glossify(root){
+  if(!root) return;
+  const done=new Set(), nodes=[];
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement;
+    if(!p||p.closest(GLOSS_SKIP)) return NodeFilter.FILTER_REJECT;
+    ACR_RE.lastIndex=0;
+    return ACR_RE.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;
+  }});
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node=>{
+    const text=node.nodeValue, parts=[];
+    let m,last=0;
+    ACR_RE.lastIndex=0;
+    while((m=ACR_RE.exec(text))){
+      const k=m[2], at=m.index+m[1].length;
+      if(done.has(k)) continue;
+      done.add(k);
+      parts.push(text.slice(last,at),{k});
+      last=at+k.length;
+    }
+    if(!parts.length) return;
+    parts.push(text.slice(last));
+    const frag=document.createDocumentFragment();
+    parts.forEach(pt=>{
+      if(typeof pt==='string'){ if(pt) frag.appendChild(document.createTextNode(pt)); return; }
+      const sp=document.createElement('span');
+      sp.className='term'; sp.tabIndex=0; sp.setAttribute('data-def',ACR_DEF[pt.k]); sp.textContent=pt.k;
+      frag.appendChild(sp);
+    });
+    node.parentNode.replaceChild(frag,node);
+  });
+}
+
+/* Keyboard: the right arrow (or Space with nothing focused) moves the story ahead */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){hideTip();closeToc(true);return;}
+  const next=$('#next');
+  if(!st.s||!next||next.hidden) return;
+  if(e.target.closest&&e.target.closest('.toc,summary,a,input,textarea,select')) return;
+  const ae=document.activeElement;
+  if(e.key==='ArrowRight'||(e.key===' '&&(ae===document.body||ae===app))){ e.preventDefault(); st.refocus=true; advance(); }
+});
+
+/* Tooltip for dotted terms: hover, keyboard focus or tap */
+const tip=document.createElement('div'); tip.className='tip'; tip.id='term-tip'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip);
+let tipFor=null;
+function showTip(el){
+  if(tipFor&&tipFor!==el) tipFor.removeAttribute('aria-describedby');
+  tipFor=el; el.setAttribute('aria-describedby','term-tip');
+  tip.textContent=el.getAttribute('data-def'); tip.style.display='block';
+  const r=el.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
+  let x=r.left+r.width/2-tw/2; x=Math.max(8,Math.min(x,window.innerWidth-tw-8));
+  let y=r.top-th-8; if(y<8) y=r.bottom+8;
+  tip.style.left=x+'px'; tip.style.top=y+'px';
+}
+function hideTip(){ if(tipFor) tipFor.removeAttribute('aria-describedby'); tipFor=null; tip.style.display='none'; }
+const termOf=n=>n&&n.closest?n.closest('.term'):null;
+document.addEventListener('mouseover',e=>{const t=termOf(e.target); if(t) showTip(t);});
+document.addEventListener('mouseout',e=>{const t=termOf(e.target); if(t&&!t.contains(e.relatedTarget)&&document.activeElement!==t) hideTip();});
+document.addEventListener('focusin',e=>{const t=termOf(e.target); if(t) showTip(t); else hideTip();});
+window.addEventListener('scroll',()=>{ if(tipFor) hideTip(); },{passive:true});
+
+route();
+})();
+</script>
+</body>
+</html>
