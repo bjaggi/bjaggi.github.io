@@ -73,6 +73,7 @@
                     <a class="text-primary hover:text-dark" href="#agent-hosting">Where the AI agent is hosted</a>
                     <ol class="list-decimal pl-5 mt-1 space-y-1">
                         <li><a class="text-primary hover:text-dark" href="#streaming-agents">Streaming Agents on Confluent Intelligence</a></li>
+                        <li><a class="text-primary hover:text-dark" href="#llm-flink">How Flink talks to an LLM provider</a></li>
                         <li><a class="text-primary hover:text-dark" href="#agent-tools">Tools the agent can call</a></li>
                         <li><a class="text-primary hover:text-dark" href="#one-health-event">One health event, one recommendation</a></li>
                         <li><a class="text-primary hover:text-dark" href="#holiday-example">A holiday rush, as the agent sees it</a></li>
@@ -674,7 +675,7 @@ ML_FORECAST(
 
         <h3 id="streaming-agents" class="text-lg font-semibold text-dark mb-2">Streaming Agents on Confluent Intelligence</h3>
         <p class="text-dark leading-relaxed mb-4"><a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/confluent-intelligence/overview.html" target="_blank" rel="noopener noreferrer">Confluent Intelligence</a> is the managed, real-time AI layer on Kafka and Flink. A <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/streaming-agents/overview.html" target="_blank" rel="noopener noreferrer">Streaming Agent</a> is an agent that reacts to events and runs as a Flink job on Confluent Cloud, right next to the forecast and the stock position. It does not poll a database, and it does not wait for a nightly batch.</p>
-        <p class="text-dark leading-relaxed mb-4">You set it up with three things: a <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/managed-model.html" target="_blank" rel="noopener noreferrer">model</a>, a <span class="font-medium">prompt</span>, and <span class="font-medium">tools</span>. You can do this in Flink SQL or in the Agent Management Console.</p>
+        <p class="text-dark leading-relaxed mb-4">You set it up with three things: a <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/managed-model.html" target="_blank" rel="noopener noreferrer">model</a>, a <span class="font-medium">prompt</span>, and <span class="font-medium">tools</span>. You can do this in Flink SQL or in the Agent Management Console. How the model is reached is explained in <a class="text-primary hover:text-dark font-semibold" href="#llm-flink">How Flink talks to an LLM provider</a>.</p>
         <p class="text-dark leading-relaxed mb-4">Then a continuous Flink statement calls the agent, using <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/flink/reference/functions/model-inference-functions.html" target="_blank" rel="noopener noreferrer">AI_RUN_AGENT</a>, for each inventory-health row that needs a decision. The agent works through its reason-and-tool loop and returns one result. The statement writes that result to <span class="font-medium">ai.recommendations</span>.</p>
         <figure class="bg-white shadow-lg rounded-lg p-4 border border-gray-100 mb-6 overflow-x-auto">
             <svg viewBox="0 0 980 250" role="img" aria-labelledby="agent-flow-title agent-flow-desc" class="w-full h-auto" style="min-width: 760px">
@@ -716,6 +717,214 @@ ML_FORECAST(
         </figure>
 
         <p class="text-dark leading-relaxed mb-6">By the time the agent runs, <a class="text-primary hover:text-dark font-semibold" href="#flink-processing">Flink processing</a> has already written <span class="font-medium">inventory.health</span>. The agent is called only when a row says a location is running out or holding too much. A healthy row does not wake the model. The agent does not recompute the forecast. Its job is to decide what to do about a risk that Flink has already measured.</p>
+
+        <h3 id="llm-flink" class="text-lg font-semibold text-dark mb-2">How Flink talks to an LLM provider</h3>
+        <p class="text-dark leading-relaxed mb-4">Flink does not run a language model itself. A Flink <span class="font-medium">model</span> is a named resource, like a table or a function. It records which provider to call, and what goes in and what comes out. When a statement uses the model, Flink sends the prompt to that provider and reads the reply back as a column.</p>
+        <p class="text-dark leading-relaxed mb-4">Two questions decide how this works. Where does the request go? Who holds the credentials? One setting on the model answers both: <code class="topic">provider</code>.</p>
+
+        <p class="font-semibold text-dark mb-2">Four objects, in order</p>
+        <p class="text-dark leading-relaxed mb-3">Four objects take a row from Kafka to a model reply. Each one refers to the one before it by name, so you create them in this order.</p>
+        <div class="bg-white shadow-lg rounded-lg p-4 border border-gray-100 mb-4 overflow-x-auto">
+            <table>
+                <thead>
+                    <tr><th>Object</th><th>What it holds</th><th>Created with</th><th>In this demo</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Connection</td>
+                        <td>The provider's endpoint and your API key or cloud credentials. It is the only object that holds a secret.</td>
+                        <td><a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/flink/reference/statements/create-connection.html" target="_blank" rel="noopener noreferrer">CREATE CONNECTION</a></td>
+                        <td>Not needed. A managed model has no key.</td>
+                    </tr>
+                    <tr>
+                        <td>Model</td>
+                        <td>Which provider and model to call, plus the input and output columns.</td>
+                        <td><a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/flink/reference/statements/create-model.html" target="_blank" rel="noopener noreferrer">CREATE MODEL</a></td>
+                        <td><code class="topic">inventory_llm</code></td>
+                    </tr>
+                    <tr>
+                        <td>Agent</td>
+                        <td>A model, a prompt, and optional tools.</td>
+                        <td><a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/streaming-agents/create-and-run-streaming-agents.html" target="_blank" rel="noopener noreferrer">CREATE AGENT</a></td>
+                        <td><code class="topic">inventory_agent</code></td>
+                    </tr>
+                    <tr>
+                        <td>Call</td>
+                        <td>A continuous statement that runs the agent on each row.</td>
+                        <td><a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/flink/reference/functions/model-inference-functions.html" target="_blank" rel="noopener noreferrer">AI_RUN_AGENT</a> inside <span class="font-medium">INSERT INTO</span></td>
+                        <td><a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06e_run_agent.sql">06e_run_agent.sql</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-dark leading-relaxed mb-6">Only the connection holds a secret. A managed model needs no connection, so this demo has no key in its SQL or in Terraform.</p>
+
+        <p class="font-semibold text-dark mb-2">The path of one request</p>
+        <figure class="bg-white shadow-lg rounded-lg p-4 border border-gray-100 mb-6 overflow-x-auto">
+            <svg viewBox="0 0 1000 336" role="img" aria-labelledby="llm-flow-title llm-flow-desc" class="w-full h-auto" style="min-width: 760px">
+                <title id="llm-flow-title">How one inventory row reaches an LLM and comes back</title>
+                <desc id="llm-flow-desc">A risky row on stockout_risk is read by a Flink statement that calls AI_RUN_AGENT. The statement hands a prompt to the agent and its model. A managed model goes to a model that Confluent hosts on the cloud of the compute pool, with no key. An external model goes through a connection that holds the API key to the customer's own provider account. The reply comes back the same way, and the statement writes it to ai_recommendations.</desc>
+                <defs>
+                    <marker id="llm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#0A85EA"></path>
+                    </marker>
+                </defs>
+
+                <rect x="12" y="64" width="170" height="100" rx="14" fill="#F5F9FF" stroke="#0A85EA" stroke-width="1.5"></rect>
+                <text x="97" y="90" text-anchor="middle" fill="#0A85EA" font-size="12" font-weight="700" letter-spacing="0.08em">KAFKA TOPIC</text>
+                <text x="97" y="118" text-anchor="middle" fill="#0A3D62" font-size="16" font-weight="700">stockout_risk</text>
+                <text x="97" y="142" text-anchor="middle" fill="#6b7280" font-size="13">One risky row</text>
+
+                <line x1="182" y1="114" x2="230" y2="114" stroke="#0A85EA" stroke-width="2" marker-end="url(#llm-arrow)"></line>
+                <text x="206" y="104" text-anchor="middle" fill="#0A85EA" font-size="13" font-weight="700">row</text>
+
+                <rect x="214" y="24" width="476" height="180" rx="16" fill="none" stroke="#0A85EA" stroke-width="1.5" stroke-dasharray="6 5"></rect>
+                <text x="230" y="46" fill="#0A85EA" font-size="12" font-weight="700" letter-spacing="0.08em">CONFLUENT CLOUD FLINK</text>
+
+                <rect x="230" y="64" width="190" height="100" rx="12" fill="#0A3D62"></rect>
+                <text x="325" y="88" text-anchor="middle" fill="#8ec8ff" font-size="12" font-weight="700" letter-spacing="0.08em">FLINK STATEMENT</text>
+                <text x="325" y="116" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">AI_RUN_AGENT</text>
+                <text x="325" y="138" text-anchor="middle" fill="#d6e8ff" font-size="13">Builds the prompt</text>
+                <text x="325" y="154" text-anchor="middle" fill="#d6e8ff" font-size="13">from the row</text>
+
+                <line x1="420" y1="114" x2="474" y2="114" stroke="#0A85EA" stroke-width="2" marker-start="url(#llm-arrow)" marker-end="url(#llm-arrow)"></line>
+                <text x="447" y="104" text-anchor="middle" fill="#0A85EA" font-size="13" font-weight="700">prompt</text>
+                <text x="447" y="134" text-anchor="middle" fill="#0A85EA" font-size="13" font-weight="700">reply</text>
+
+                <rect x="474" y="64" width="200" height="100" rx="12" fill="#0A3D62"></rect>
+                <text x="574" y="88" text-anchor="middle" fill="#8ec8ff" font-size="12" font-weight="700" letter-spacing="0.08em">AGENT + MODEL</text>
+                <text x="574" y="116" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">inventory_agent</text>
+                <text x="574" y="138" text-anchor="middle" fill="#d6e8ff" font-size="14">inventory_llm</text>
+                <text x="574" y="154" text-anchor="middle" fill="#d6e8ff" font-size="13">provider decides the route</text>
+
+                <line x1="325" y1="164" x2="325" y2="232" stroke="#0A85EA" stroke-width="2" marker-end="url(#llm-arrow)"></line>
+                <text x="337" y="224" fill="#0A85EA" font-size="13" font-weight="700">writes the decision</text>
+
+                <rect x="230" y="232" width="190" height="88" rx="14" fill="#F5F9FF" stroke="#0A85EA" stroke-width="1.5"></rect>
+                <text x="325" y="256" text-anchor="middle" fill="#0A85EA" font-size="12" font-weight="700" letter-spacing="0.08em">KAFKA TOPIC</text>
+                <text x="325" y="282" text-anchor="middle" fill="#0A3D62" font-size="16" font-weight="700">ai_recommendations</text>
+                <text x="325" y="304" text-anchor="middle" fill="#6b7280" font-size="13">One decision per row</text>
+
+                <line x1="674" y1="100" x2="744" y2="80" stroke="#0A85EA" stroke-width="2" marker-start="url(#llm-arrow)" marker-end="url(#llm-arrow)"></line>
+
+                <rect x="744" y="24" width="248" height="108" rx="14" fill="#E6F2FD" stroke="#0A85EA" stroke-width="2"></rect>
+                <text x="868" y="48" text-anchor="middle" fill="#0A85EA" font-size="12" font-weight="700" letter-spacing="0.08em">MANAGED MODEL (THIS DEMO)</text>
+                <text x="868" y="74" text-anchor="middle" fill="#0A3D62" font-size="16" font-weight="700">Runs on your cloud</text>
+                <text x="868" y="96" text-anchor="middle" fill="#0A3D62" font-size="13">Bedrock, Vertex AI, or Azure OpenAI</text>
+                <text x="868" y="116" text-anchor="middle" fill="#6b7280" font-size="13">No endpoint and no key</text>
+
+                <line x1="574" y1="164" x2="574" y2="232" stroke="#6b7280" stroke-width="2" stroke-dasharray="5 4" marker-start="url(#llm-arrow)" marker-end="url(#llm-arrow)"></line>
+                <text x="586" y="222" fill="#6b7280" font-size="13" font-weight="700">external only</text>
+
+                <rect x="474" y="232" width="200" height="64" rx="12" fill="#ffffff" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5 4"></rect>
+                <text x="574" y="256" text-anchor="middle" fill="#6b7280" font-size="12" font-weight="700" letter-spacing="0.08em">CONNECTION</text>
+                <text x="574" y="278" text-anchor="middle" fill="#0A3D62" font-size="14">Endpoint + API key</text>
+
+                <line x1="674" y1="264" x2="744" y2="264" stroke="#6b7280" stroke-width="2" stroke-dasharray="5 4" marker-start="url(#llm-arrow)" marker-end="url(#llm-arrow)"></line>
+
+                <rect x="744" y="212" width="248" height="108" rx="14" fill="#ffffff" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5 4"></rect>
+                <text x="868" y="236" text-anchor="middle" fill="#6b7280" font-size="12" font-weight="700" letter-spacing="0.08em">EXTERNAL MODEL</text>
+                <text x="868" y="262" text-anchor="middle" fill="#0A3D62" font-size="16" font-weight="700">Your provider account</text>
+                <text x="868" y="284" text-anchor="middle" fill="#0A3D62" font-size="13">OpenAI, Anthropic, Bedrock, and more</text>
+                <text x="868" y="304" text-anchor="middle" fill="#6b7280" font-size="13">You hold the key</text>
+            </svg>
+            <figcaption class="text-sm text-gray-600 mt-3">The statement builds a prompt from one row and calls the agent by name. The agent passes the prompt to its model, and the model's <span class="font-medium text-dark">provider</span> setting decides the route. A <span class="font-medium text-dark">managed</span> model goes straight to a model that Confluent hosts on the cloud of your compute pool. An <span class="font-medium text-dark">external</span> model goes to your own provider account, using the key held in a connection. The reply comes back the same way, and the statement writes it to <span class="font-medium text-dark">ai_recommendations</span>.</figcaption>
+        </figure>
+
+        <p class="font-semibold text-dark mb-2">The demo's SQL, one object at a time</p>
+        <p class="text-dark leading-relaxed mb-2"><span class="font-medium">1. The model.</span> It points at a model that Confluent hosts. <code class="topic">'provider' = 'confluent'</code> is the whole credential story: no endpoint and no key. Run <span class="font-medium">SHOW MODELS</span> to see the names your region offers. The file is <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06b_model.sql">06b_model.sql</a>.</p>
+        <pre class="sql mb-4">CREATE MODEL `inventory_llm`
+INPUT (`prompt` STRING)
+OUTPUT (`response` STRING)
+WITH (
+  'provider' = 'confluent',                    -- Confluent hosts the model. No key.
+  'task' = 'text_generation',
+  'confluent.model' = 'anthropic.claude-sonnet-4-6'
+);</pre>
+        <p class="text-dark leading-relaxed mb-2"><span class="font-medium">2. The agent.</span> It wraps the model with instructions. It refers to the model by name. The prompt below is shortened. The full text is in <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06c_agent.sql">06c_agent.sql</a>.</p>
+        <pre class="sql mb-4">CREATE AGENT `inventory_agent`
+USING MODEL `inventory_llm`                    -- the model, by name
+USING PROMPT 'You are the inventory streaming agent. Reply with exactly one line: ...'
+WITH (
+  'max_iterations' = '3'
+);</pre>
+        <p class="text-dark leading-relaxed mb-2"><span class="font-medium">3. The call.</span> The statement refers to the agent by name. It passes a prompt built from the row, and a request id. The <span class="font-medium">WHERE</span> clause keeps healthy rows away from the model. The call below is trimmed to three fields. <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06e_run_agent.sql">06e_run_agent.sql</a> sends the whole row.</p>
+        <pre class="sql mb-6">INSERT INTO `ai_recommendations`
+SELECT h.sku, h.region, h.channel, h.window_time,
+       agent.response AS decision
+FROM `stockout_risk` AS h,
+LATERAL TABLE(
+  AI_RUN_AGENT(
+    'inventory_agent',                         -- the agent, by name
+    CONCAT('sku=', h.sku, ', region=', h.region, ', risk=', h.risk_level),   -- the prompt
+    CONCAT(h.sku, '|', h.region, '|', h.channel)                             -- the request id
+  )
+) AS agent
+WHERE h.risk_level IN ('OUT_OF_STOCK', 'HIGH', 'OVERSTOCK');                 -- healthy rows never reach the model</pre>
+
+        <p class="font-semibold text-dark mb-2">Managed or external</p>
+        <p class="text-dark leading-relaxed mb-3">The only difference between the two paths is who hosts the model and where the key lives.</p>
+        <div class="bg-white shadow-lg rounded-lg p-4 border border-gray-100 mb-4 overflow-x-auto">
+            <table>
+                <thead>
+                    <tr><th></th><th><a class="text-primary hover:text-dark" href="https://docs.confluent.io/cloud/current/ai/managed-model.html" target="_blank" rel="noopener noreferrer">Managed model</a></th><th><a class="text-primary hover:text-dark" href="https://docs.confluent.io/cloud/current/ai/ai-model-inference.html" target="_blank" rel="noopener noreferrer">External model</a></th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>The <code class="topic">provider</code> setting</td><td><code class="topic">confluent</code></td><td>The provider's name, such as <code class="topic">openai</code>, <code class="topic">anthropic</code>, <code class="topic">bedrock</code>, <code class="topic">azureopenai</code>, <code class="topic">googleai</code>, or <code class="topic">fireworksai</code></td></tr>
+                    <tr><td>Where the model runs</td><td>On the cloud that hosts your compute pool: Amazon Bedrock on AWS, Vertex AI on Google Cloud, Azure OpenAI on Azure</td><td>Your own account with the provider, or an endpoint you host</td></tr>
+                    <tr><td>Endpoint and key</td><td>None</td><td>You supply both</td></tr>
+                    <tr><td>Connection</td><td>Not needed</td><td>Required. Create it in the same cloud region as the model.</td></tr>
+                    <tr><td>Model name</td><td>Run <span class="font-medium">SHOW MODELS</span> and use the name without the <span class="font-medium">system.</span> prefix</td><td>The model version or endpoint your provider gives you</td></tr>
+                    <tr><td>Choose it when</td><td>You want the shortest path and no secret to rotate. Your compute pool must be in a region that supports it.</td><td>The model you need is not on the managed list, or policy says calls must use your own provider account.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-dark leading-relaxed mb-3">To use your own provider, add a connection and point the model at it. The agent and the <span class="font-medium">INSERT</span> do not change, because they refer to the model by name. Redeploy the statements after the change. This repo's Terraform wires only the managed path, so the snippet below is for reference. The key is a placeholder.</p>
+        <pre class="sql mb-6">-- Created once. This is the only place the key lives.
+CREATE CONNECTION `openai-connection`
+WITH (
+  'type' = 'openai',
+  'endpoint' = 'https://api.openai.com/v1/chat/completions',
+  'api-key' = '&lt;your-openai-api-key&gt;'
+);
+
+-- Same model name as before, now pointing at the connection.
+CREATE MODEL `inventory_llm`
+INPUT (`message` STRING)
+OUTPUT (`response` STRING)
+WITH (
+  'provider' = 'openai',
+  'openai.model_version' = 'gpt-4o',
+  'openai.connection' = 'openai-connection',   -- the model finds the key through this name
+  'task' = 'text_generation'
+);</pre>
+
+        <p class="font-semibold text-dark mb-2">What happens to one row</p>
+        <div class="bg-white shadow-lg rounded-lg p-4 border border-gray-100 mb-4">
+            <ol class="list-decimal pl-5 space-y-2 text-dark leading-relaxed">
+                <li><span class="font-medium">A risky row arrives</span> on <span class="font-medium">stockout_risk</span>. The <span class="font-medium">WHERE</span> clause drops healthy rows, so they never reach the model.</li>
+                <li><span class="font-medium">Flink builds the prompt.</span> The SQL turns the row into one line of text.</li>
+                <li><span class="font-medium">Flink calls the agent by name.</span> It passes the prompt and a request id. The request id here is <span class="font-medium">sku|region|channel</span>, so each call is named after the location it decides.</li>
+                <li><span class="font-medium">The agent calls the model.</span> It sends the prompt and its own instructions. The route depends on the <span class="font-medium">provider</span> setting. A managed model needs no key. An external model is called with the key held in the connection.</li>
+                <li><span class="font-medium">The model replies with text.</span> <span class="font-medium">AI_RUN_AGENT</span> returns that text as <span class="font-medium">response</span>, with a <span class="font-medium">status</span> of SUCCESS or FAILED.</li>
+                <li><span class="font-medium">The statement writes the reply</span> to <span class="font-medium">ai_recommendations</span>. The dashboard reads that table.</li>
+            </ol>
+        </div>
+        <p class="text-dark leading-relaxed mb-2">Here is what the model sees and returns for one row. The values are illustrative.</p>
+        <pre class="sql mb-6">-- The prompt Flink sends
+sku=RUN-AIRSTRIDE-01, region=NA-EAST, channel=ONLINE, on_hand=18, on_order=0, forecast_next=9.5, periods_of_cover=1.9, risk=HIGH, suggested_units=60
+
+-- The reply, stored as ai_recommendations.decision
+ORDER NA-EAST 60</pre>
+
+        <p class="font-semibold text-dark mb-2">Good to know</p>
+        <ul class="list-disc pl-5 space-y-1 text-dark leading-relaxed mb-4">
+            <li><span class="font-medium">Each call takes time and costs money.</span> Filter before the call. The <span class="font-medium">WHERE</span> clause is the cost control.</li>
+            <li><span class="font-medium">The reply is free text.</span> The prompt has to fix the format. Here it asks for exactly one line, <span class="font-medium">ORDER</span> or <span class="font-medium">MARKDOWN</span>, so the dashboard can parse it.</li>
+            <li><span class="font-medium">Tools are optional.</span> The <span class="font-medium">inventory_agent</span> in this repo is created without <span class="font-medium">USING TOOLS</span>. The prompt carries the whole row, so each row needs one model call. The next section describes the tools the full design adds.</li>
+            <li><span class="font-medium">Failures are visible.</span> Read <span class="font-medium">status</span> from <span class="font-medium">AI_RUN_AGENT</span> if you want to send a failed call somewhere else.</li>
+        </ul>
+        <p class="text-dark leading-relaxed mb-6">More in the Confluent docs: <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/managed-model.html" target="_blank" rel="noopener noreferrer">Managed Model Inference</a>, <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/ai-model-inference.html" target="_blank" rel="noopener noreferrer">External Model Inference</a>, <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/flink/reference/statements/create-model.html" target="_blank" rel="noopener noreferrer">CREATE MODEL</a>, <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/flink/reference/statements/create-connection.html" target="_blank" rel="noopener noreferrer">CREATE CONNECTION</a>, <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/flink/reference/functions/model-inference-functions.html" target="_blank" rel="noopener noreferrer">AI_COMPLETE and AI_RUN_AGENT</a>, and <a class="text-primary hover:text-dark font-semibold" href="https://docs.confluent.io/cloud/current/ai/streaming-agents/create-and-run-streaming-agents.html" target="_blank" rel="noopener noreferrer">Create and run Streaming Agents</a>.</p>
 
         <h3 id="agent-tools" class="text-lg font-semibold text-dark mb-2">Tools the agent can call</h3>
         <p class="text-dark leading-relaxed mb-3">The prompt sets the policy:</p>
@@ -772,7 +981,7 @@ ML_FORECAST(
             <li>Asks the Streaming Agent for one decision.</li>
             <li>Inserts the result into a different table, <span class="font-medium">ai_recommendations</span> (this is the <span class="font-medium">ai.recommendations</span> topic).</li>
         </ol>
-        <p class="text-dark leading-relaxed mb-4">Terraform deploys this with the rest of the Flink jobs. The model is a Confluent managed LLM, so there is no external API key. On AWS the model is <span class="font-medium">anthropic.claude-sonnet-4-6</span>. The statements are <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06b_model.sql">flink/06b_model.sql</a>, <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06c_agent.sql">flink/06c_agent.sql</a>, and <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06e_run_agent.sql">flink/06e_run_agent.sql</a>. The agent replies with one line, <span class="font-medium">ORDER</span> or <span class="font-medium">MARKDOWN</span>, and Flink writes that line to <span class="font-medium">ai_recommendations</span>.</p>
+        <p class="text-dark leading-relaxed mb-4">Terraform deploys this with the rest of the Flink jobs. The model is a Confluent managed LLM, so there is no external API key. On AWS the model is <span class="font-medium">anthropic.claude-sonnet-4-6</span>. <a class="text-primary hover:text-dark font-semibold" href="#llm-flink">How Flink talks to an LLM provider</a> shows how the request reaches it. The statements are <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06b_model.sql">flink/06b_model.sql</a>, <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06c_agent.sql">flink/06c_agent.sql</a>, and <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06e_run_agent.sql">flink/06e_run_agent.sql</a>. The agent replies with one line, <span class="font-medium">ORDER</span> or <span class="font-medium">MARKDOWN</span>, and Flink writes that line to <span class="font-medium">ai_recommendations</span>.</p>
         <pre class="sql mb-4">CREATE AGENT `inventory_agent`
 USING MODEL `inventory_llm`
 USING PROMPT 'You are the inventory streaming agent. Reply with exactly one line: ORDER &lt;region&gt; &lt;units&gt; when the row is OUT_OF_STOCK or HIGH, or MARKDOWN &lt;region&gt; 0.2 when it is OVERSTOCK.'
