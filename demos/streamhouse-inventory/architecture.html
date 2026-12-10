@@ -832,14 +832,37 @@ ML_FORECAST(
         </figure>
 
         <p class="font-semibold text-dark mb-2">The demo's SQL, one object at a time</p>
-        <p class="text-dark leading-relaxed mb-2"><span class="font-medium">1. The model.</span> It points at a model that Confluent hosts. <code class="topic">'provider' = 'confluent'</code> is the whole credential story: no endpoint and no key. Run <span class="font-medium">SHOW MODELS</span> to see the names your region offers. The file is <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06b_model.sql">06b_model.sql</a>.</p>
-        <pre class="sql mb-4">CREATE MODEL `inventory_llm`
+        <p class="text-dark leading-relaxed mb-2"><span class="font-medium">1. The model.</span> Use one of two options. Both create a model with the same name, so the agent and the call that follow do not change.</p>
+        <ul class="list-disc pl-5 space-y-1 text-dark leading-relaxed mb-3">
+            <li><span class="font-medium">Option A, managed.</span> The model is hosted by Confluent. <code class="topic">'provider' = 'confluent'</code> is the whole credential story: no endpoint and no key. Run <span class="font-medium">SHOW MODELS</span> to see the names your region offers. This is what the demo deploys, from <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06b_model.sql">06b_model.sql</a>.</li>
+            <li><span class="font-medium">Option B, external.</span> The model runs in your own provider account. A connection holds the endpoint and the key, and the model refers to the connection by name. This example uses Claude from Anthropic. The key is a placeholder.</li>
+        </ul>
+        <pre class="sql mb-4">-- Option A: managed model. No connection, no key.
+CREATE MODEL `inventory_llm`
 INPUT (`prompt` STRING)
 OUTPUT (`response` STRING)
 WITH (
   'provider' = 'confluent',                    -- Confluent hosts the model. No key.
   'task' = 'text_generation',
   'confluent.model' = 'anthropic.claude-sonnet-4-6'
+);
+
+-- Option B: external model. Needs a connection first.
+CREATE CONNECTION `anthropic-connection`       -- Created once. This is the only place the key lives.
+WITH (
+  'type' = 'anthropic',
+  'endpoint' = 'https://api.anthropic.com/v1/messages',
+  'api-key' = '&lt;your-anthropic-api-key&gt;'
+);
+
+CREATE MODEL `inventory_llm`
+INPUT (`prompt` STRING)
+OUTPUT (`response` STRING)
+WITH (
+  'provider' = 'anthropic',                    -- Your Anthropic account hosts the model.
+  'anthropic.connection' = 'anthropic-connection',   -- The model finds the key through this name.
+  'anthropic.params.max_tokens' = '2048',
+  'task' = 'text_generation'
 );</pre>
         <p class="text-dark leading-relaxed mb-2"><span class="font-medium">2. The agent.</span> It wraps the model with instructions. It refers to the model by name. The prompt below is shortened. The full text is in <a class="text-primary hover:text-dark font-semibold" href="terraform/sql/06c_agent.sql">06c_agent.sql</a>.</p>
         <pre class="sql mb-4">CREATE AGENT `inventory_agent`
