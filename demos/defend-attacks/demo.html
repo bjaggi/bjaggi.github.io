@@ -405,6 +405,13 @@ pre{margin:8px 0 0;padding:14px 16px;overflow-x:auto;border-radius:10px;backgrou
 .acr dd span{color:var(--muted)}
 .acr-h2{margin:0;font:600 26px/1.2 var(--cond)}
 @media (max-width:600px){.acr-row{grid-template-columns:minmax(0,1fr)}}
+/* References page: further reading, one entry per link */
+.refs{list-style:none;margin:28px 0 0;padding:0;max-width:760px;border-top:1px solid var(--line)}
+.ref{padding:20px 0;border-bottom:1px solid var(--line)}
+.ref-title{display:block;font:600 22px/1.25 var(--cond);color:var(--stream);text-decoration:none}
+.ref-title:hover{text-decoration:underline}
+.ref-meta{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.ref-desc{margin:8px 0 0;font-size:15px;color:var(--muted);max-width:66ch}
 @keyframes flowX{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
 @keyframes flowY{0%{top:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:calc(100% - 8px);opacity:0}}
 @keyframes hl{0%{box-shadow:0 0 0 0 transparent}40%{box-shadow:0 0 0 7px var(--stream-soft)}100%{box-shadow:0 0 0 3px var(--stream-soft)}}
@@ -895,13 +902,14 @@ function srcHTML(list){
 
 /* Routing: each page has its own #name link. The contents on the left lists every page,
    plus the sections of the page you're on. */
-const TABS=[{id:'start'}].concat(SCEN.map(s=>({id:s.id})),[{id:'architecture'},{id:'acronyms'}]);
+const TABS=[{id:'start'}].concat(SCEN.map(s=>({id:s.id})),[{id:'architecture'},{id:'acronyms'},{id:'references'}]);
 const app=$('#app'), tocList=$('#tocList'), tocToggle=$('#tocToggle'), tocBackdrop=$('#tocBackdrop');
 const SUBS={
   start:[['sec-hero','The idea'],['sec-clues','Connect the clues'],['sec-attacks','Six attacks, two clicks each'],['sec-why','Why this matters now']],
   scenario:[['sec-story','Play the attack'],['sec-arch','How IBM Confluent handles it'],['sec-tech','For technical audiences'],['sec-notes','Presenter notes']],
   architecture:[['sec-diagram','The diagram'],['flow','The dataflow, step by step']],
-  acronyms:[['sec-acr-security','Security'],['sec-acr-devops','DevOps and software'],['sec-acr-it','IT and networking'],['sec-acr-other','Other'],['sec-names','Names you’ll see']]
+  acronyms:[['sec-acr-security','Security'],['sec-acr-devops','DevOps and software'],['sec-acr-it','IT and networking'],['sec-acr-other','Other'],['sec-names','Names you’ll see']],
+  references:[['ref-security-lake','Open security lake'],['ref-sigma','Confluent Sigma']]
 };
 function go(id){ if(location.hash==='#'+id) route(); else location.hash=id; }
 function renderToc(cur){
@@ -914,7 +922,8 @@ function renderToc(cur){
     +'<li class="toc-group">The six attacks</li>'
     +SCEN.map((s,i)=>page(s.id,s.title,'scenario',i+1)).join('')
     +page('architecture','Architecture','architecture')
-    +page('acronyms','Acronyms explained','acronyms');
+    +page('acronyms','Acronyms explained','acronyms')
+    +page('references','References','references');
 }
 function markToc(){
   const btns=[...tocList.querySelectorAll('.toc-sub button')];
@@ -966,6 +975,7 @@ function route(){
   if(id==='start') renderStart();
   else if(id==='architecture') renderArch();
   else if(id==='acronyms') renderAcr();
+  else if(id==='references') renderRefs();
   else renderScenario(SCEN.find(s=>s.id===id));
   if(id!=='acronyms') glossify(app);
   renderToc(id);
@@ -1605,6 +1615,27 @@ function renderAcr(){
       <p class="acr-desc">Products and building blocks that aren’t acronyms but come up often.</p>
       ${NAME_GROUPS.map(g=>'<h3 class="acr-h3">'+g.title+'</h3><dl class="acr names">'+rows(g.items)+'</dl>').join('')}
     </section>
+  </article>`;
+}
+/* References page: the articles behind the ideas in this demo */
+const REFS=[
+  {id:'ref-security-lake',
+   title:'The Rise of the Open Security Lake: Why CISOs Are Betting on Open Table Formats',
+   url:'https://www.confluent.io/blog/open-security-lake-architecture-ciso-iceberg/',
+   meta:'Confluent blog · March 2026',
+   desc:'Why security teams are moving from a single SIEM to an open security lake. The data streaming platform filters, enriches and routes events as they arrive, and Apache Iceberg keeps the forensic history in an open format.'},
+  {id:'ref-sigma',
+   title:'Confluent Sigma: Open-Source Solution Guide for Detection Engineers',
+   url:'https://socprime.com/blog/confluent-sigma/',
+   meta:'SOC Prime blog · October 2025',
+   desc:'How Confluent Sigma runs open Sigma detection rules on Kafka streams, so threats are spotted before the data reaches the SIEM. Covers the modules, setup steps, best practices and use cases.'}
+];
+function renderRefs(){
+  app.innerHTML=`
+  <article class="ref-page">
+    <h1 class="sc-title" id="sec-refs">References</h1>
+    <p class="sc-story">Two articles for going deeper on detecting attacks in the stream and keeping the evidence in an open security lake.</p>
+    <ul class="refs">${REFS.map(r=>'<li class="ref" id="'+r.id+'"><a class="ref-title" href="'+r.url+'" target="_blank" rel="noopener">'+r.title+'</a><p class="ref-meta">'+r.meta+'</p><p class="ref-desc">'+r.desc+'</p></li>').join('')}</ul>
   </article>`;
 }
 const ACR_DEF={};
