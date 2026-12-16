@@ -13,7 +13,7 @@
   --attack:#C9372B;--attack-soft:#FBE9E7;--on-attack:#FFFFFF;
   --stream:#1F5BE0;--stream-soft:#E8EFFD;--on-stream:#FFFFFF;
   --stop:#6A42D4;--stop-soft:#EFEAFC;--on-stop:#FFFFFF;
-  --wait:#8A5508;--wait-soft:#FBF0DC;
+  --wait:#8A5508;--wait-soft:#FBF0DC;--on-wait:#FFFFFF;
   --safe:#146B41;--safe-soft:#E2F2E9;
   --code-bg:#172033;--code-ink:#E6EAF2;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -28,7 +28,7 @@
     --attack:#FF7A6B;--attack-soft:#3B1E21;--on-attack:#2A0D0A;
     --stream:#7FA6FF;--stream-soft:#172848;--on-stream:#0B1530;
     --stop:#B59AFF;--stop-soft:#271F47;--on-stop:#150D33;
-    --wait:#EBB052;--wait-soft:#372A12;
+    --wait:#EBB052;--wait-soft:#372A12;--on-wait:#2A1C05;
     --safe:#55CF8F;--safe-soft:#123021;
     --code-bg:#0A101D;--code-ink:#DDE3EE;
     color-scheme:dark;
@@ -39,7 +39,7 @@
   --attack:#FF7A6B;--attack-soft:#3B1E21;--on-attack:#2A0D0A;
   --stream:#7FA6FF;--stream-soft:#172848;--on-stream:#0B1530;
   --stop:#B59AFF;--stop-soft:#271F47;--on-stop:#150D33;
-  --wait:#EBB052;--wait-soft:#372A12;
+  --wait:#EBB052;--wait-soft:#372A12;--on-wait:#2A1C05;
   --safe:#55CF8F;--safe-soft:#123021;
   --code-bg:#0A101D;--code-ink:#DDE3EE;
   color-scheme:dark;
@@ -100,12 +100,74 @@ main{container-type:inline-size;container-name:main}
 /* Start view */
 .hero h1{font:600 clamp(34px,5.4vw,56px)/1.04 var(--cond);letter-spacing:-.01em;margin:0 0 14px;max-width:16ch}
 .lede{font-size:clamp(18px,2.2vw,21px);line-height:1.5;color:var(--muted);max-width:54ch;margin:0 0 26px}
-.tiles{display:grid;gap:4px;cursor:pointer;margin-bottom:12px}
-.tile{display:block;aspect-ratio:1;border-radius:3px;background:var(--tile);transition:background-color .2s}
-.tile.r{background:var(--attack)}
-.tile.b{background:var(--stream);animation:popIn .3s ease both}
-.tile.g{background:var(--attack);opacity:.2}
-.tiles-key{font-size:14px;color:var(--muted);max-width:70ch;margin:0 0 44px}
+/* Introduction: three chapters */
+.chapter{margin:0 0 52px}
+.ch-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.ch-n{flex:0 0 34px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 16px/1 var(--cond)}
+.ch-head h2{margin:0;font:600 clamp(24px,3vw,30px)/1.2 var(--cond)}
+.ch-text{margin:0;max-width:66ch;font-size:17px}
+.ch-src{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.ch-src a{color:inherit}
+.ch-1{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px 36px;align-items:center;margin:4px 0 18px}
+@media (max-width:760px){.ch-1{grid-template-columns:minmax(0,1fr)}}
+.big b{display:block;font:600 clamp(56px,8vw,84px)/1 var(--cond);color:var(--attack);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.big span{display:block;margin-top:6px;max-width:30ch;color:var(--muted)}
+.bars{display:grid;gap:10px}
+.bar-row{display:grid;grid-template-columns:120px minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:14px}
+.bar-lbl{color:var(--muted)}
+.bar{height:22px;border-radius:6px;background:var(--tile);overflow:hidden}
+.bar i{display:block;height:100%;width:calc(var(--w)*1%);border-radius:6px;background:var(--muted)}
+.bar-row.now .bar i{background:var(--attack)}
+.bar-row.now .bar-lbl,.bar-row.now .bar-val{color:var(--ink);font-weight:600}
+.bar-val{font-variant-numeric:tabular-nums;text-align:right}
+.bar-note{margin:2px 0 0;font-weight:600;color:var(--attack)}
+.ruler{position:relative;height:112px;margin:22px 10px 8px}
+.r-axis{position:absolute;left:0;right:0;top:44px;height:3px;border-radius:2px;background:var(--line)}
+.r-marks,.r-ticks,.r-legend{list-style:none;margin:0;padding:0}
+.r-mk,.r-you{position:absolute;top:0;left:calc(var(--p)*1%);width:0}
+.r-dot{position:absolute;top:33px;left:-12px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--attack);color:var(--on-attack);font:600 12px/1 var(--cond);box-shadow:0 0 0 3px var(--paper)}
+.r-mk.def .r-dot{background:var(--wait);color:var(--on-wait)}
+.r-v{position:absolute;top:6px;left:0;transform:translateX(-50%);font:600 13px/1.2 var(--cond);color:var(--attack);white-space:nowrap}
+.r-mk.below .r-v{top:64px}
+.r-mk.def .r-v{color:var(--wait);transform:translateX(calc(-100% + 12px))}
+.r-ticks li{position:absolute;top:88px;left:calc(var(--p)*1%);transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap}
+.r-ticks li::before{content:"";position:absolute;top:-48px;left:50%;width:1px;height:10px;background:var(--muted)}
+.r-ticks li.first{transform:none}.r-ticks li.first::before{left:0}
+.r-ticks li.last{transform:translateX(-100%)}.r-ticks li.last::before{left:100%}
+.r-legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 24px;margin:18px 0 0}
+.r-legend li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:15px}
+.r-n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--attack);color:var(--on-attack);font:600 12px/1 var(--cond)}
+.r-legend li.def .r-n{background:var(--wait);color:var(--on-wait)}
+.r-legend b{display:block}
+.r-legend span:not(.r-n){color:var(--muted)}
+.r-window{position:absolute;left:0;top:36px;height:19px;width:calc(var(--p)*1%);border:1.5px dashed var(--attack);border-radius:6px;background:var(--attack-soft)}
+.r-window span{position:absolute;top:28px;left:0;font:600 13px/1.2 var(--cond);color:var(--attack);white-space:nowrap}
+.r-you{transition:left .7s cubic-bezier(.3,.7,.2,1)}
+.r-you .r-dot{background:var(--stream);color:var(--on-stream);animation:popIn .35s ease both}
+.r-you .r-v{color:var(--stream)}
+.see{margin:20px 0 0;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.see-q{margin:0 0 12px;font:600 19px/1.3 var(--sans)}
+.see-hint{font:400 14px/1 var(--sans);color:var(--muted);margin-left:6px}
+.see-opts{display:flex;flex-wrap:wrap;gap:8px}
+.see-opt{padding:11px 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:500 15px/1.2 var(--sans);cursor:pointer;transition:border-color .2s,background-color .2s,transform .15s}
+.see-opt:hover{border-color:var(--stream);transform:translateY(-1px)}
+.see-opt[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.see-opt.live[aria-pressed="true"]{border-color:var(--stream);background:var(--stream);color:var(--on-stream)}
+.see-verdict{margin:6px 0 0;padding:12px 14px;border-radius:12px;background:var(--paper);font-weight:600}
+.see-verdict.good{background:var(--safe-soft);color:var(--safe)}
+.see-verdict.warn{background:var(--wait-soft);color:var(--wait)}
+.see-verdict.bad{background:var(--attack-soft);color:var(--attack)}
+.ch-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.ch-stat{margin:18px 0 0;max-width:66ch;font-size:17px}
+.ch-cta{margin:18px 0 0}
+.chapter.pre .r-mk{opacity:0;transform:translateY(-10px)}
+.chapter.pre.in .r-mk{animation:dropIn .5s ease forwards;animation-delay:calc(var(--i)*300ms + 200ms)}
+.chapter.pre .bar i{width:0}
+.chapter.pre.in .bar i{width:calc(var(--w)*1%);transition:width 1.1s cubic-bezier(.3,.7,.2,1)}
+.chapter.pre.in .bar-row.now .bar i{transition-delay:.3s}
+@keyframes dropIn{to{opacity:1;transform:none}}
+.r-ticks .ts{display:none}
+@container main (max-width:470px){.r-ticks li.mo{color:transparent}.r-ticks .tl{display:none}.r-ticks .ts{display:inline}}
 .section{margin:0 0 48px}
 .section h2{font:600 26px/1.2 var(--cond);margin:0 0 12px}
 .intro{margin:0 0 18px;color:var(--muted);max-width:66ch}
@@ -905,7 +967,7 @@ function srcHTML(list){
 const TABS=[{id:'start'}].concat(SCEN.map(s=>({id:s.id})),[{id:'architecture'},{id:'acronyms'},{id:'references'}]);
 const app=$('#app'), tocList=$('#tocList'), tocToggle=$('#tocToggle'), tocBackdrop=$('#tocBackdrop');
 const SUBS={
-  start:[['sec-hero','The idea'],['sec-clues','Connect the clues'],['sec-attacks','Six attacks, two clicks each'],['sec-why','Why this matters now']],
+  start:[['sec-more','1. More attacks'],['sec-fast','2. Faster damage'],['sec-real','3. Real time keeps up'],['sec-clues','Connect the clues'],['sec-attacks','Six attacks, two clicks each']],
   scenario:[['sec-story','Play the attack'],['sec-arch','How IBM Confluent handles it'],['sec-tech','For technical audiences'],['sec-notes','Presenter notes']],
   architecture:[['sec-diagram','The diagram'],['flow','The dataflow, step by step']],
   acronyms:[['sec-acr-security','Security'],['sec-acr-devops','DevOps and software'],['sec-acr-it','IT and networking'],['sec-acr-other','Other'],['sec-names','Names you’ll see']],
@@ -970,7 +1032,7 @@ let seqTimer=null, clockRAF=null;
 function route(){
   const raw=(location.hash||'').slice(1);
   const id=TABS.some(t=>t.id===raw)?raw:'start';
-  clearTimeout(seqTimer); cancelAnimationFrame(clockRAF); clearTimeout(tileTimer); hideTip();
+  clearTimeout(seqTimer); cancelAnimationFrame(clockRAF); hideTip();
   st.s=null; st.runId++;
   if(id==='start') renderStart();
   else if(id==='architecture') renderArch();
@@ -994,13 +1056,71 @@ const ENGINE_MSG=[
   'One clue on its own looks routine.',
   'Two clues about the same person, minutes apart. Worth watching.',
   'Pattern found: likely account takeover. Each system saw only one piece, so none of them could raise the alarm alone.'];
+/* Introduction data. The ruler is logarithmic: each step (second, minute, hour, day, month, year) is much longer than the last. */
+const YEAR_S=31536000;
+const pos=s=>Math.max(0,Math.min(100,Math.round(Math.log10(Math.max(1,s))/Math.log10(YEAR_S)*1000)/10));
+const TICKS=[[1,'a second','1 sec'],[60,'a minute','1 min'],[3600,'an hour','1 hour'],[86400,'a day','1 day'],[2592000,'a month','1 month'],[YEAR_S,'a year','1 year']];
+const MARKS=[
+  {s:27,k:'atk',v:'27 s',t:'27 seconds',d:'The fastest move from a first foothold onto another system'},
+  {s:300,k:'atk',v:'5 min',t:'5 minutes',d:'From a leaked password on GitHub to data in a cloud vault'},
+  {s:1740,k:'atk',v:'29 min',t:'29 minutes',d:'The average move from a first foothold onto another system'},
+  {s:10800,k:'atk',v:'3 h',t:'Under 3 hours',d:'To admin-level access in some AI-run intrusions'},
+  {s:21340800,k:'def',v:'247 days',t:'247 days',d:'The average time for a company to find and contain a breach'}];
+const SEE=[
+  {id:'report',label:'In tomorrow’s report',s:86400,tone:'bad',verdict:'After the attacker has moved on. A day later, they’ve had time to spread and take data.'},
+  {id:'hourly',label:'In the next hourly search',s:3600,tone:'warn',verdict:'Still too late. Up to an hour later, the average attacker has already spread to other systems.'},
+  {id:'live',label:'As it happens, with IBM Confluent',s:2,tone:'good',verdict:'Inside the attacker’s window. Spotted within seconds of the data arriving, the attack can be stopped before it spreads.'}];
+function ticksHTML(){
+  return '<ol class="r-ticks">'+TICKS.map((t,i)=>'<li data-p="'+pos(t[0])+'"'+(i===0?' class="first"':i===TICKS.length-1?' class="last"':i===4?' class="mo"':'')+'><span class="tl">'+t[1]+'</span><span class="ts">'+t[2]+'</span></li>').join('')+'</ol>';
+}
 function renderStart(){
   app.innerHTML=`
-  <section class="hero" id="sec-hero">
-    <h1>AI can now run a break-in by itself</h1>
-    <p class="lede">Every step it takes leaves a small clue in a different system. A real-time engine connects those clues in seconds, then alerts your team or stops the attack.</p>
-    <div class="tiles" id="tiles" aria-hidden="true"></div>
-    <p class="tiles-key">Each square is an event in your systems. The red trail is an attack moving through them, and the blue wall is the moment the real-time engine catches it and cuts it off. Click or tap the squares to replay.</p>
+  <section class="hero">
+    <h1>Why every second counts</h1>
+    <p class="lede">Cyber attacks are coming more often, they do their damage in minutes, and most defences still look at data in batches. Here’s the case for real time, in three steps.</p>
+  </section>
+  <section class="chapter" id="sec-more">
+    <div class="ch-head"><span class="ch-n">1</span><h2>Attacks are happening more often</h2></div>
+    <div class="ch-1">
+      <div class="big"><b id="bigCount">2,332</b><span>attacks a week on the average organisation in November 2026</span></div>
+      <div class="bars" aria-label="Weekly attacks per organisation, November 2025 compared with November 2026">
+        <div class="bar-row"><span class="bar-lbl">November 2025</span><span class="bar"><i data-w="85.9"></i></span><span class="bar-val">2,003</span></div>
+        <div class="bar-row now"><span class="bar-lbl">November 2026</span><span class="bar"><i data-w="100"></i></span><span class="bar-val">2,332</span></div>
+        <p class="bar-note">Up 16% in a year</p>
+      </div>
+    </div>
+    <p class="ch-text">Across 2025, organisations averaged 1,968 attacks a week, 70% more than in 2023, as attackers use automation and AI to scale up.</p>
+    <p class="ch-src">Sources: <a href="https://blog.checkpoint.com/security/november-2026-cyber-threat-landscape-record-ransomware-rising-genai-risk-and-n0n-taking-the-top-spot/" target="_blank" rel="noopener">Check Point Research, November 2026</a>; <a href="https://www.checkpoint.com/press-releases/check-point-softwares-2026-cyber-security-report-shows-global-attacks-reach-record-levels-as-ai-accelerates-the-threat-landscape/" target="_blank" rel="noopener">Check Point 2026 Cyber Security Report</a></p>
+  </section>
+  <section class="chapter" id="sec-fast">
+    <div class="ch-head"><span class="ch-n">2</span><h2>Once an attacker is in, damage happens in minutes</h2></div>
+    <p class="ch-text">Criminals now move from their first foothold onto other systems in 29 minutes on average. Companies, meanwhile, take months to find and contain a breach.</p>
+    <div class="ruler" aria-hidden="true">
+      <div class="r-axis"></div>
+      <ol class="r-marks">${MARKS.map((m,i)=>'<li class="r-mk '+m.k+(i%2?' below':'')+'" data-p="'+pos(m.s)+'" data-i="'+(m.k==='def'?i+1.5:i)+'"><span class="r-v">'+m.v+'</span><span class="r-dot">'+(i+1)+'</span></li>').join('')}</ol>
+      ${ticksHTML()}
+    </div>
+    <ol class="r-legend">${MARKS.map((m,i)=>'<li class="'+m.k+'"><span class="r-n">'+(i+1)+'</span><div><b>'+m.t+'</b><span>'+m.d+'</span></div></li>').join('')}</ol>
+    <p class="ch-src">Each step on the ruler is much longer than the one before. Sources: <a href="https://www.crowdstrike.com/en-us/press-releases/2026-crowdstrike-global-threat-report/" target="_blank" rel="noopener">CrowdStrike 2026 Global Threat Report</a>; Microsoft Threat Intelligence, cited in the ARTEX point of view; <a href="https://www.ic3.gov/csa/2026/261113.pdf" target="_blank" rel="noopener">FBI flash alert, November 2026</a>; <a href="https://www.ibm.com/reports/data-breach" target="_blank" rel="noopener">IBM Cost of a Data Breach Report 2026</a></p>
+  </section>
+  <section class="chapter" id="sec-real">
+    <div class="ch-head"><span class="ch-n">3</span><h2>Real-time data closes the gap</h2></div>
+    <p class="ch-text">Most security data is looked at in batches: logs are collected every few minutes, and searches run on a schedule. IBM Confluent streams every event as it happens, and Flink connects the clues in seconds, so your team, or an automated response, can act inside the attacker’s window.</p>
+    <div class="see">
+      <p class="see-q" id="seeQ">How soon would you see the attack?<span class="see-hint">${VERB} one.</span></p>
+      <div class="see-opts" role="group" aria-labelledby="seeQ">${SEE.map(o=>'<button type="button" class="see-opt '+o.id+'" data-see="'+o.id+'" aria-pressed="false">'+o.label+'</button>').join('')}</div>
+      <div class="ruler" aria-hidden="true">
+        <div class="r-axis"></div>
+        <div class="r-window" data-p="${pos(1740)}"><span>The attacker’s window: about 29 minutes</span></div>
+        <div class="r-you" id="rYou" hidden><span class="r-v">You see it</span><span class="r-dot"></span></div>
+        ${ticksHTML()}
+      </div>
+      <p class="see-verdict" id="seeVerdict" aria-live="polite">Pick an option to see where it lands against the attacker’s window.</p>
+      <p class="ch-note">Illustrative timings. Some systems send their data minutes late, so real time starts the moment each event arrives.</p>
+    </div>
+    <p class="ch-stat"><b>Every day counts.</b> Breaches contained in under 200 days cost an average of $4.32 million, against $5.65 million for longer ones.</p>
+    <p class="ch-src">Source: <a href="https://www.ibm.com/reports/data-breach" target="_blank" rel="noopener">IBM Cost of a Data Breach Report 2026</a></p>
+    <p class="ch-cta"><button type="button" class="btn btn-play" id="toClues">Try it: connect the clues</button></p>
   </section>
   <section class="section" id="sec-clues">
     <h2>Try it: connect the clues</h2>
@@ -1021,18 +1141,48 @@ function renderStart(){
     <p class="start-cta"><a class="btn btn-play" href="#${SCEN[0].id}">Start with scenario 1</a></p>
     <ul class="picker">${SCEN.map(s=>'<li><a href="#'+s.id+'"><span class="p-title">'+s.title+'</span><span class="p-blurb">'+s.blurb+'</span><span class="p-go">Watch it</span></a></li>').join('')}</ul>
     <p class="after-pick">Want the technical view? <a href="#architecture">See the architecture</a>, with the dataflow for each attack.</p>
-  </section>
-  <section class="section quiet" id="sec-why">
-    <h2>Why this matters now</h2>
-    <ul class="facts">
-      <li>Some AI-run intrusions went from first targeting to admin-level access in under three hours, often by signing in with stolen access rather than breaking in.<a class="src" href="https://www.ic3.gov/csa/2026/261113.pdf" target="_blank" rel="noopener">FBI flash alert, November 2026</a></li>
-      <li>On average, attackers now exploit a software flaw about a week before a fix exists.<a class="src" href="https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026" target="_blank" rel="noopener">Mandiant, M-Trends 2026</a></li>
-      <li>A record 2,830 organisations were named on ransomware leak sites in the third quarter of 2026.<a class="src" href="https://helpnetsecurity.com/2026/11/24/check-point-ransomware-attacks-q3-2026-report" target="_blank" rel="noopener">Check Point Research, November 2026</a></li>
-    </ul>
   </section>`;
-  tiles(!reduceMQ.matches);
-  $('#tiles').addEventListener('click',()=>tiles(!reduceMQ.matches));
+  initIntro();
   initConnect();
+}
+/* Animations start when each chapter scrolls into view; the "how soon" question moves the blue marker */
+let introObs=null, countRAF=0;
+function initIntro(){
+  app.querySelectorAll('[data-p]').forEach(el=>el.style.setProperty('--p',el.dataset.p));
+  app.querySelectorAll('[data-i]').forEach(el=>el.style.setProperty('--i',el.dataset.i));
+  app.querySelectorAll('[data-w]').forEach(el=>el.style.setProperty('--w',el.dataset.w));
+  const chapters=[...app.querySelectorAll('.chapter')];
+  if(introObs) introObs.disconnect();
+  if(!reduceMQ.matches&&'IntersectionObserver' in window){
+    chapters.forEach(c=>c.classList.add('pre'));
+    introObs=new IntersectionObserver(entries=>entries.forEach(en=>{
+      if(!en.isIntersecting) return;
+      en.target.classList.add('in');
+      if(en.target.id==='sec-more') countUp($('#bigCount'),2332,1200);
+      introObs.unobserve(en.target);
+    }),{threshold:.35});
+    chapters.forEach(c=>introObs.observe(c));
+  }
+  const you=$('#rYou'), verdict=$('#seeVerdict');
+  app.querySelector('.see-opts').addEventListener('click',e=>{
+    const b=e.target.closest('.see-opt'); if(!b) return;
+    const o=SEE.find(x=>x.id===b.dataset.see);
+    app.querySelectorAll('.see-opt').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    you.hidden=false; you.style.setProperty('--p',pos(o.s));
+    verdict.className='see-verdict '+o.tone; verdict.textContent=o.verdict;
+  });
+  $('#toClues').addEventListener('click',()=>$('#sec-clues').scrollIntoView({block:'start',behavior:smooth()}));
+}
+function countUp(el,to,dur){
+  if(!el) return;
+  cancelAnimationFrame(countRAF);
+  const t0=performance.now();
+  const f=now=>{
+    const p=Math.min(1,(now-t0)/dur), v=Math.round(to*(1-Math.pow(1-p,3)));
+    el.textContent=v.toLocaleString('en-US');
+    if(p<1&&document.body.contains(el)) countRAF=requestAnimationFrame(f);
+  };
+  countRAF=requestAnimationFrame(f);
 }
 
 /* "Connect the clues": each click streams one clue into the engine */
@@ -1072,49 +1222,6 @@ function fly(fromEl,toEl,label,done){
     {duration:700,easing:'cubic-bezier(.45,.05,.2,1)'});
   anim.onfinish=()=>{chip.remove();done();};
 }
-
-/* Hero animation: a red attack path cut off by a blue wall where the stream spots it */
-let tileTimer=null, lastTileW=0;
-function tiles(animate){
-  const el=$('#tiles'); if(!el) return;
-  clearTimeout(tileTimer);
-  const w=el.clientWidth||600; lastTileW=w;
-  const cols=Math.max(14,Math.min(40,Math.round(w/26))), rows=7;
-  el.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
-  el.innerHTML='';
-  const cells=[];
-  for(let i=0;i<rows*cols;i++){const d=document.createElement('i');d.className='tile';el.appendChild(d);cells.push(d);}
-  let seed=11; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
-  const walk=(r,c,untilCol,maxSteps,out)=>{
-    let n=0;
-    while(c<untilCol && n<maxSteps){
-      const x=rnd(); const seen=(rr,cc)=>out.some(p=>p[0]===rr&&p[1]===cc);
-      if(x<0.6||c===0) c++;
-      else if(x<0.8&&r>1&&!seen(r-1,c)) r--;
-      else if(r<rows-2&&!seen(r+1,c)) r++;
-      else c++;
-      out.push([r,c]); n++;
-    }
-    return [r,c];
-  };
-  const path=[[3,0]];
-  const cut=Math.round(cols*0.6);
-  const head=walk(3,0,cut,999,path);
-  const wall=[];
-  for(let dr=-2;dr<=2;dr++){const rr=head[0]+dr;if(rr>=0&&rr<rows&&head[1]+1<cols)wall.push([rr,head[1]+1]);}
-  const ghost=[];
-  if(head[1]+2<cols){ghost.push([head[0],head[1]+2]); walk(head[0],head[1]+2,cols-1,9,ghost);}
-  const at=p=>cells[p[0]*cols+p[1]];
-  const steps=[].concat(
-    path.map(p=>()=>at(p).classList.add('r')),
-    wall.map(p=>()=>at(p).classList.add('b')),
-    ghost.map(p=>()=>{const t=at(p); if(t) t.classList.add('g');}));
-  if(!animate){steps.forEach(f=>f());return;}
-  let i=0;
-  (function next(){ if(i>=steps.length) return; steps[i++](); tileTimer=setTimeout(next,i<=path.length?55:i<=path.length+wall.length?110:70); })();
-}
-let rz=null;
-window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const el=$('#tiles'); if(el&&Math.abs(el.clientWidth-lastTileW)>30) tiles(false);},200);});
 
 /* Scenario view */
 function renderScenario(s){
