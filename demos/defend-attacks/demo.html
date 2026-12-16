@@ -120,6 +120,7 @@ main{container-type:inline-size;container-name:main}
 .bar-row.now .bar i{background:var(--attack)}
 .bar-row.now .bar-lbl,.bar-row.now .bar-val{color:var(--ink);font-weight:600}
 .bar-val{font-variant-numeric:tabular-nums;text-align:right}
+.bar-title{margin:0 0 2px;font-size:14px;color:var(--muted)}
 .bar-note{margin:2px 0 0;font-weight:600;color:var(--attack)}
 .ruler{position:relative;height:112px;margin:22px 10px 8px}
 .r-axis{position:absolute;left:0;right:0;top:44px;height:3px;border-radius:2px;background:var(--line)}
@@ -163,8 +164,8 @@ main{container-type:inline-size;container-name:main}
 .chapter.pre .r-mk{opacity:0;transform:translateY(-10px)}
 .chapter.pre.in .r-mk{animation:dropIn .5s ease forwards;animation-delay:calc(var(--i)*300ms + 200ms)}
 .chapter.pre .bar i{width:0}
-.chapter.pre.in .bar i{width:calc(var(--w)*1%);transition:width 1.1s cubic-bezier(.3,.7,.2,1)}
-.chapter.pre.in .bar-row.now .bar i{transition-delay:.3s}
+.chapter.pre.in .bar i{width:calc(var(--w)*1%);transition:width 1.1s cubic-bezier(.3,.7,.2,1) calc(var(--k,0)*.12s)}
+.chapter.pre.in .bar-row.now .bar i{transition-delay:.6s}
 @keyframes dropIn{to{opacity:1;transform:none}}
 .r-ticks .ts{display:none}
 @container main (max-width:470px){.r-ticks li.mo{color:transparent}.r-ticks .tl{display:none}.r-ticks .ts{display:inline}}
@@ -1083,10 +1084,14 @@ function renderStart(){
     <div class="ch-head"><span class="ch-n">1</span><h2>Attacks are happening more often</h2></div>
     <div class="ch-1">
       <div class="big"><b id="bigCount">2,332</b><span>attacks a week on the average organisation in November 2026</span></div>
-      <div class="bars" aria-label="Weekly attacks per organisation, November 2025 compared with November 2026">
-        <div class="bar-row"><span class="bar-lbl">November 2025</span><span class="bar"><i data-w="85.9"></i></span><span class="bar-val">2,003</span></div>
-        <div class="bar-row now"><span class="bar-lbl">November 2026</span><span class="bar"><i data-w="100"></i></span><span class="bar-val">2,332</span></div>
-        <p class="bar-note">Up 16% in a year</p>
+      <div class="bars" role="group" aria-label="Average attacks a week per organisation, 2022 to 2026 so far">
+        <p class="bar-title">Average attacks a week per organisation</p>
+        <div class="bar-row" style="--k:0"><span class="bar-lbl">2022</span><span class="bar"><i data-w="51.1"></i></span><span class="bar-val">1,168</span></div>
+        <div class="bar-row" style="--k:1"><span class="bar-lbl">2023</span><span class="bar"><i data-w="50.7"></i></span><span class="bar-val">1,158</span></div>
+        <div class="bar-row" style="--k:2"><span class="bar-lbl">2024</span><span class="bar"><i data-w="73.2"></i></span><span class="bar-val">1,673</span></div>
+        <div class="bar-row" style="--k:3"><span class="bar-lbl">2025</span><span class="bar"><i data-w="86.1"></i></span><span class="bar-val">1,968</span></div>
+        <div class="bar-row now"><span class="bar-lbl">2026 so far</span><span class="bar"><i data-w="100"></i></span><span class="bar-val">2,285</span></div>
+        <p class="bar-note">Nearly double 2022’s level</p>
       </div>
     </div>
     <p class="ch-text">Across 2025, organisations averaged 1,968 attacks a week, 70% more than in 2023, as attackers use automation and AI to scale up.</p>
